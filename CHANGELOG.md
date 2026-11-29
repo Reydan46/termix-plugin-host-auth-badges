@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0
+
+### Added
+
+- A Termix colors mode that restores standard native borders and backgrounds without discarding saved palette and per-category colors.
+- A custom color saturation control (0-100%), available at user, folder and host levels, with an updated preview. Saturation does not control fill opacity.
+
+### Changed
+
+- Existing installations keep their custom colors at full saturation. Badge height and separate border/background colors remain controlled by Termix.
+
 ## 1.2.0
 
 ### Added

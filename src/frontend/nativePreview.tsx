@@ -18,18 +18,20 @@ export function NativeBadgePreview({info,preferences,t}:{
   return <span data-ha-native-preview="" style={{display:'inline-flex',alignItems:'center',gap:12}}>
     {values.map((value,index)=>{
       if(value.shape!=='badge'&&value.shape!=='text')return null;
-      const variant=value.shape==='badge'?value.variant:undefined;
-      const framed=value.shape==='badge'&&variant!=='icon';
-      const filled=variant==='filled';
       const color=value.color;
+      const variant=value.shape==='badge'?(value.variant==='filled'&&!color?'outline':value.variant):undefined;
+      const framed=value.shape==='badge'&&variant!=='icon';
+      const filled=variant==='filled'&&!!color;
+      const textColor=value.tone==='muted'?'var(--muted-foreground)':'var(--foreground)';
       const style:CSSProperties={
         display:'inline-flex',alignItems:'center',gap:4,whiteSpace:'nowrap',fontSize:10,
-        fontWeight:framed?600:400,lineHeight:'14px',
-        color:filled?'var(--background)':`color-mix(in oklab, ${color} 75%, var(--foreground))`,
+        fontWeight:value.shape==='badge'?600:400,lineHeight:'14px',
+        color:color?(filled?'var(--background)':`color-mix(in oklab, ${color} 75%, var(--foreground))`):textColor,
+        ...(variant==='icon'?{padding:'0 2px'}:{}),
         ...(framed?{
           padding:'2px 6px',border:'1px solid',
-          borderColor:filled?'transparent':`color-mix(in oklab, ${color} 45%, transparent)`,
-          background:filled?`color-mix(in oklab, ${color} 85%, var(--foreground))`:`color-mix(in oklab, ${color} 12%, transparent)`,
+          borderColor:color?(filled?'transparent':`color-mix(in oklab, ${color} 45%, transparent)`):'var(--border)',
+          background:color?(filled?`color-mix(in oklab, ${color} 85%, var(--foreground))`:`color-mix(in oklab, ${color} 12%, transparent)`):'transparent',
         }:{}),
       };
       return <span key={index} style={style} title={tooltip} aria-label={tooltip} data-ha-native-shape={value.shape} data-ha-native-variant={variant}>

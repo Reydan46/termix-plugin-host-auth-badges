@@ -1,5 +1,5 @@
 import type { DataValue } from '@termix-ssh/plugin-sdk/frontend';
-import { SHORT_LABELS, effectiveColor, hostListLayout } from './design.ts';
+import { SHORT_LABELS, effectiveColor, hostListLayout, withColorSaturation } from './design.ts';
 import { iconFor,type PartAppearance,type PartKind } from './appearance.ts';
 import type { IconName } from './icons.ts';
 import { getIcon } from './icons.ts';
@@ -32,8 +32,10 @@ export function listBadgeValues(info:AuthInfo,prefs:DisplayPreferences,tooltip:s
     const part=content[kind];
     if(!part)continue;
     const icon=part.icon==='none'?undefined:getIcon(part.icon)?.lucide;
-    const color=effectiveColor(prefs.palettePreset,kind,part.value,part.color);
-    const common={...(icon?{icon}:{}),color,tooltip};
+    const coloring=prefs.colorMode==='theme'
+      ?{tone:kind==='source'?'default' as const:'muted' as const}
+      :{color:withColorSaturation(effectiveColor(prefs.palettePreset,kind,part.value,part.color),prefs.colorSaturation)};
+    const common={...(icon?{icon}:{}),...coloring,tooltip};
     // Empty text is rejected by the shell. An icon badge needs a nonempty label
     // even when the user intentionally hides or clears the visible text.
     if(!part.text&&icon){

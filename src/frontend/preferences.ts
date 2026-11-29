@@ -2,6 +2,7 @@ import { normalizedLayout, normalizedPalette, type LayoutVariant, type PalettePr
 import { parseRecord, readPart, resolvePart, type PartAppearance } from "./appearance.ts";
 
 type Position = "after" | "before";
+export type ColorMode = "custom" | "theme";
 export interface DisplayPreferences {
   enabled: boolean;
   position: Position;
@@ -9,6 +10,8 @@ export interface DisplayPreferences {
   iconSize: number;
   layoutVariant: LayoutVariant;
   palettePreset: PalettePreset;
+  colorMode: ColorMode;
+  colorSaturation: number;
   sourceConfig: PartAppearance;
   methodConfig: PartAppearance;
 }
@@ -22,6 +25,8 @@ export function normalizePreferences(values:Record<string,unknown>):DisplayPrefe
     iconSize:bound(values.iconSize,60,260,100),
     layoutVariant:normalizedLayout(values.layoutVariant),
     palettePreset:normalizedPalette(values.palettePreset),
+    colorMode:values.colorMode==="theme"?"theme":"custom",
+    colorSaturation:bound(values.colorSaturation,0,100,100),
     sourceConfig:resolvePart("source",values.sourceConfig,undefined),
     methodConfig:resolvePart("method",values.methodConfig,undefined),
   };
@@ -76,6 +81,8 @@ export function resolveForHost(base:DisplayPreferences,pluginSettings:unknown):D
     iconSize:bound(composition.iconSize,60,260,base.iconSize),
     layoutVariant:composition.layoutVariant===undefined?base.layoutVariant:normalizedLayout(composition.layoutVariant),
     palettePreset:composition.palettePreset===undefined?base.palettePreset:normalizedPalette(composition.palettePreset),
+    colorMode:composition.colorMode==="theme"?"theme":composition.colorMode==="custom"?"custom":base.colorMode,
+    colorSaturation:bound(composition.colorSaturation,0,100,base.colorSaturation),
     sourceConfig:hasSource?readPart(input.sourceOverride,"source",base.sourceConfig):base.sourceConfig,
     methodConfig:hasMethod?readPart(input.methodOverride,"method",base.methodConfig):base.methodConfig,
   };

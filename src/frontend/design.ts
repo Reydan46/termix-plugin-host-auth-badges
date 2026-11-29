@@ -118,6 +118,14 @@ export function effectiveColor(palette:PalettePreset,kind:PartKind,key:string,ov
   if(palette==='monochrome')return paletteColor(palette,kind,key);
   return typeof override==='string'&&/^#[0-9a-f]{6}$/i.test(override)?override.toLowerCase():paletteColor(palette,kind,key);
 }
+/** Reduce RGB saturation toward a Rec. 709 luminance gray without adding alpha. */
+export function withColorSaturation(color:string,saturation:number):string {
+  const amount=Number.isFinite(saturation)?Math.max(0,Math.min(100,saturation))/100:1;
+  if(amount===1)return color;
+  const rgb=[1,3,5].map(index=>parseInt(color.slice(index,index+2),16));
+  const gray=rgb[0]!*0.2126+rgb[1]!*0.7152+rgb[2]!*0.0722;
+  return '#'+rgb.map(channel=>Math.round(gray+(channel-gray)*amount).toString(16).padStart(2,'0')).join('');
+}
 export function editableLabel(config:PartAppearance,kind:PartKind,key:string):string {
   return config.labels[key]??SHORT_LABELS[kind][key]??'?';
 }

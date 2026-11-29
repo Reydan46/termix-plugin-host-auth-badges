@@ -23,6 +23,7 @@ Use a test Termix instance.
 4. Desktop app: check synced hosts and a read-only shared copy.
 5. Switch accounts and check that no badge keeps the previous account's data.
 6. On Termix 26.11.3+, check unframed, outline and filled styles, all palettes, custom icons/colors and icon-only parts in both themes, a disabled plugin and Save/Cancel. Size and position belong to Termix; the preview is approximate. Check that old layouts use the closest native style.
+7. Switch between Termix colors and custom colors; confirm standard theme borders/backgrounds return, and that Filled in Termix colors looks like Outline. Check custom color saturation at 0%, 50% and 100%, with palettes and per-category overrides. Save/reopen user, folder and host settings, and verify inheritance and preview in both themes.
 
 ## Resetting overrides
 

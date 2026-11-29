@@ -47,6 +47,14 @@
         "label": "Method appearance override",
         "description": "Stored method appearance; edited in the unified Host Auth Badges panel."
       }
+    },
+    "colorMode": {
+      "label": "Badge colors",
+      "description": "Use standard Termix colors or custom palette and category colors."
+    },
+    "colorSaturation": {
+      "label": "Color saturation (%)",
+      "description": "Reduce the saturation of custom colors. This does not change fill opacity."
     }
   },
   "method": {
@@ -190,6 +198,13 @@
       "development": "Development",
       "status": "Status & others"
     },
-    "nativeLimits": "Termix draws badges with its own size, position and theme-adjusted colors. The preview is approximate; older layouts use the nearest supported style."
+    "nativeLimits": "Termix draws badges with its own size, position and theme-adjusted colors. The preview is approximate; older layouts use the nearest supported style.",
+    "colorMode": "Badge colors",
+    "colorModes": {
+      "theme": "Termix colors",
+      "custom": "Custom colors"
+    },
+    "colorSaturation": "Color saturation",
+    "nativeColorHelp": "Termix colors keep the standard border and background; Filled then looks like Outline. Saturation softens custom colors, not fill opacity. Termix fixes badge height and ties border, text and background colors together."
   }
 }

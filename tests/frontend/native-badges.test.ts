@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, waitFor } from '@testing-library/react';
+import { cleanup, waitFor, fireEvent, within } from '@testing-library/react';
 import { renderWithApp, type RenderedPluginApp } from '@termix-ssh/plugin-sdk/testing';
 import manifest from '../../manifest.json';
 import locales from '../../locales/en.json';
@@ -80,5 +80,66 @@ describe('native host badge data',()=>{
     expect(element.querySelector('.ha-positions')).toBeNull();
     expect(element.querySelector('.ha-size-grid')).toBeNull();
     expect(element.textContent).toContain(locales.ui.nativeLimits);
+  });
+
+  it('uses standard theme borders and tones without custom fill even for the Filled layout',async()=>{
+    const runtime=await start();
+    const element=runtime.renderHostItems('badge',host({compositionOverride:JSON.stringify({layoutVariant:'pill',colorMode:'theme'})}));
+    await waitFor(()=>expect(element.querySelectorAll('[data-data-badge]')).toHaveLength(2));
+    const parts=Array.from(element.querySelectorAll('[data-data-badge]')).map(label=>label.parentElement!);
+    expect(parts[0]?.classList.contains('text-foreground')).toBe(true);
+    expect(parts[1]?.classList.contains('text-muted-foreground')).toBe(true);
+    for(const part of parts){
+      expect(part.classList.contains('border-border')).toBe(true);
+      expect(part.style.backgroundColor).toBe('');
+      expect(part.style.borderColor).toBe('');
+      expect(part.style.color).toBe('');
+    }
+    expect(element.querySelector('svg.lucide-key-round')).not.toBeNull();
+  });
+
+  it('passes zero-saturation custom colors through the SDK renderer as opaque gray',async()=>{
+    const runtime=await start();
+    const element=runtime.renderHostItems('badge',host({
+      compositionOverride:JSON.stringify({layoutVariant:'outline',colorSaturation:0}),
+      sourceOverride:JSON.stringify({colors:{host:'#ff0000'}}),
+    }));
+    await waitFor(()=>expect(element.querySelectorAll('[data-data-badge]')).toHaveLength(2));
+    expect(element.querySelector('[data-data-badge]')?.parentElement?.style.borderColor).toContain('rgb(54, 54, 54)');
+  });
+
+  it('lets user settings change mode, saturation and reset their defaults',async()=>{
+    const runtime=await start();
+    const setValue=vi.fn();
+    const element=runtime.renderSettingsComponent('auth-badge-designer',{values:{colorMode:'custom',colorSaturation:70},setValue,running:true});
+    const controls=within(element);
+    fireEvent.click(controls.getByRole('button',{name:locales.ui.colorModes.theme}));
+    expect(setValue).toHaveBeenCalledWith('colorMode','theme');
+    const slider=controls.getByRole('slider',{name:locales.ui.colorSaturation});
+    fireEvent.change(slider,{target:{value:'25'}});
+    expect(setValue).toHaveBeenCalledWith('colorSaturation',25);
+    fireEvent.click(controls.getByRole('button',{name:locales.ui.resetAppearance}));
+    expect(setValue).toHaveBeenCalledWith('colorMode','custom');
+    expect(setValue).toHaveBeenCalledWith('colorSaturation',100);
+  });
+
+  it('theme settings retain icon and label editing and preview standard native colors',async()=>{
+    const runtime=await start();
+    const element=runtime.renderSettingsComponent('auth-badge-designer',{values:{colorMode:'theme',layoutVariant:'pill'},setValue:vi.fn(),running:true});
+    expect(within(element).getByRole('slider',{name:locales.ui.colorSaturation}).hasAttribute('disabled')).toBe(true);
+    expect(Array.from(element.querySelectorAll('.ha-palette-choice')).every(button=>button.hasAttribute('disabled'))).toBe(true);
+    const advanced=element.querySelector(`section[aria-label="${locales.ui.advancedTitle}"] .ha-disclosure-toggle`)!;
+    fireEvent.click(advanced);
+    expect(Array.from(element.querySelectorAll('.ha-color')).every(input=>input.hasAttribute('disabled'))).toBe(true);
+    expect(element.querySelector('.ha-icon-button')?.hasAttribute('disabled')).toBe(false);
+    expect(element.querySelector('.ha-label-input')?.hasAttribute('disabled')).toBe(false);
+    const preview=element.querySelector(`section[aria-label="${locales.ui.preview}"] .ha-disclosure-toggle`)!;
+    fireEvent.click(preview);
+    const part=element.querySelector<HTMLElement>('[data-ha-native-variant="outline"]')!;
+    expect(part).not.toBeNull();
+    expect(part.style.borderColor).toBe('var(--border)');
+    expect(part.style.background).toBe('transparent');
+    expect(part.style.color).toBe('var(--foreground)');
+    expect(element.innerHTML).not.toContain('undefined 75%');
   });
 });
