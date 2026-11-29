@@ -2,6 +2,8 @@
 
 Defaults: **Outline**, **Termix colors**, and **Method: text only**. Saved choices are preserved.
 
+Choose **Layout** separately for **Source** and **Method**. Each picker previews only its own part. Existing shared layouts remain the fallback when no separate layout is set. A layout is saved with that part's existing appearance settings: Termix inherits the whole Source or Method group. Use the existing Source/Method inheritance reset on a host or folder to restore its parent settings. Reset appearance restores both to the shared Outline default.
+
 Icon-only parts keep the selected Outline or Filled style; a zero-width space replaces hidden text to preserve line height without adding label width. The native icon/text gap remains. Bare icons remain unframed.
 
 **English** · [Русский](README.ru.md)

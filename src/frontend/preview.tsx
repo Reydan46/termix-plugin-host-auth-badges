@@ -2,6 +2,7 @@ import { useTranslation } from '@termix-ssh/plugin-sdk/frontend';
 import { NativeBadgePreview } from './nativePreview';
 import type { DisplayPreferences } from './preferences';
 import type { AuthInfo } from './classify';
+import type { PartKind } from './appearance';
 
 const PREVIEW_HOSTS: readonly {name:string; info:AuthInfo}[] = [
   {name:'server-01',info:{source:'credential',method:'key',uncertain:false,reason:'preview'}},
@@ -28,8 +29,11 @@ export function BadgePreview({preferences}: {preferences: DisplayPreferences}) {
   </div>;
 }
 
-export function LayoutSample({prefs,style}:{prefs:DisplayPreferences;style:DisplayPreferences['layoutVariant']}){
+export function LayoutSample({prefs,style,kind}:{prefs:DisplayPreferences;style:DisplayPreferences['layoutVariant'];kind:PartKind}){
   const {t}=useTranslation();
   const example=PREVIEW_HOSTS[0]!;
-  return <span className="ha-layout-sample"><NativeBadgePreview info={example.info} preferences={{...prefs,enabled:true,layoutVariant:style}} t={t}/></span>;
+  const configKey=kind==='source'?'sourceConfig':'methodConfig';
+  const otherKey=kind==='source'?'methodConfig':'sourceConfig';
+  const preferences={...prefs,enabled:true,[configKey]:{...prefs[configKey],layoutVariant:style},[otherKey]:{...prefs[otherKey],enabled:false}};
+  return <span className="ha-layout-sample"><NativeBadgePreview info={example.info} preferences={preferences} t={t}/></span>;
 }

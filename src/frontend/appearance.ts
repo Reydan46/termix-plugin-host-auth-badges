@@ -1,6 +1,7 @@
 import type { Method, Source } from "./classify.ts";
 
 import { isIconName, type IconName } from "./icons.ts";
+import { LAYOUT_VARIANTS, type LayoutVariant } from "./design.ts";
 export type { IconName } from "./icons.ts";
 export type PartKind = "source" | "method";
 export const SOURCE_VALUES: readonly Source[] = ["credential", "host", "plugin", "unknown"];
@@ -14,6 +15,7 @@ export interface PartAppearance {
   enabled: boolean;
   showIcon: boolean;
   showLabel: boolean;
+  layoutVariant?: LayoutVariant;
   icons: Record<string, IconName>;
   labels: Record<string, string>;
   colors: Record<string, string>;
@@ -50,6 +52,7 @@ export function parseRecord(raw: unknown): Record<string, unknown> {
 /** Parse a JSON object setting; invalid or oversized input yields an empty record. */
 export function readPart(raw: unknown, kind: PartKind, fallback: PartAppearance = defaultsFor(kind)): PartAppearance {
   const input=parseRecord(raw);
+  const layoutVariant=LAYOUT_VARIANTS.includes(input.layoutVariant as LayoutVariant)?input.layoutVariant as LayoutVariant:fallback.layoutVariant;
   const keys=kind==="source"?SOURCE_VALUES:METHOD_VALUES;
   const rawIcons=record(input.icons), rawLabels=record(input.labels), rawColors=record(input.colors);
   const icons:Record<string,IconName>={...fallback.icons};
@@ -68,6 +71,7 @@ export function readPart(raw: unknown, kind: PartKind, fallback: PartAppearance 
     enabled:typeof input.enabled==="boolean"?input.enabled:fallback.enabled,
     showIcon:typeof input.showIcon==="boolean"?input.showIcon:fallback.showIcon,
     showLabel:typeof input.showLabel==="boolean"?input.showLabel:fallback.showLabel,
+    ...(layoutVariant===undefined?{}:{layoutVariant}),
     icons,labels,colors,
   };
 }

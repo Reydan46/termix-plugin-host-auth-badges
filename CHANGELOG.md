@@ -4,6 +4,7 @@
 
 ### Added
 
+- Independent Source and Method layouts in user, folder and host settings, with separate native previews. Existing shared layouts remain the fallback; layout choices belong to their respective appearance groups.
 - Restored the 104-icon picker, per-category colors, 18 palettes and icon-only badges using Termix 26.11.3 native data values (SDK 2.11).
 - Three native styles: unframed text, outline and filled badges, previewed with the same native renderer as host rows.
 - A Termix colors mode that restores standard native borders and backgrounds without discarding saved palette and per-category colors.

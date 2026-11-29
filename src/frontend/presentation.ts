@@ -26,11 +26,11 @@ export function badgeLabels(info:AuthInfo,prefs:DisplayPreferences){
 export function listBadgeValues(info:AuthInfo,prefs:DisplayPreferences,tooltip:string):DataValue[]{
   const content=badgeLabels(info,prefs);
   if(!content)return [];
-  const layout=hostListLayout(prefs.layoutVariant,prefs.colorMode);
   const out:DataValue[]=[];
   for(const kind of ['source','method'] as const){
     const part=content[kind];
     if(!part)continue;
+    const layout=hostListLayout(prefs[kind==='source'?'sourceConfig':'methodConfig'].layoutVariant??prefs.layoutVariant,prefs.colorMode);
     const icon=part.icon==='none'?undefined:getIcon(part.icon)?.lucide;
     const coloring=prefs.colorMode==='theme'
       ?{tone:kind==='source'?'default' as const:'muted' as const}

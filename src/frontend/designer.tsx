@@ -192,12 +192,12 @@ function IconDialog({selected,onSelect,onClose}:{selected:IconName;onSelect:(ico
     </div>
   </div>;
 }
-function LayoutPicker({prefs,onSelect,disabled=false}:{prefs:DisplayPreferences;onSelect:(v:LayoutVariant)=>void;disabled?:boolean}){
+function LayoutPicker({prefs,kind,onSelect,disabled=false}:{prefs:DisplayPreferences;kind:PartKind;onSelect:(v:LayoutVariant)=>void;disabled?:boolean}){
   const {t}=useTranslation();
-  const active=hostListLayout(prefs.layoutVariant,prefs.colorMode);
+  const active=hostListLayout(prefs[PART_FIELDS[kind]].layoutVariant??prefs.layoutVariant,prefs.colorMode);
   const options:readonly LayoutVariant[]=prefs.colorMode==='theme'?HOST_LIST_LAYOUTS.filter(variant=>variant!=='pill'):HOST_LIST_LAYOUTS;
   const rail=useWheelPicker(options,active,onSelect,disabled);
-  return <div className="ha-layout-choices ha-choice-rail" ref={rail} role="group" aria-label={t('ui.layouts')}
+  return <div className="ha-layout-choices ha-choice-rail" ref={rail} role="group" aria-label={`${t(`ui.${kind}`)} · ${t('ui.layouts')}`} data-ha-layout-kind={kind}
     onKeyDown={event=>{
       if(disabled||!['ArrowLeft','ArrowRight'].includes(event.key))return;
       event.preventDefault();
@@ -209,7 +209,7 @@ function LayoutPicker({prefs,onSelect,disabled=false}:{prefs:DisplayPreferences;
       data-ha-picker-item={variant} aria-pressed={active===variant} disabled={disabled||(variant==='pill'&&prefs.colorMode==='theme')}
       title={variant==='pill'&&prefs.colorMode==='theme'?t('ui.filledUnavailable'):undefined} onClick={()=>onSelect(variant)}>
       <span className="ha-layout-title">{t(`ui.layout.${variant}`)}</span>
-      <LayoutSample prefs={prefs} style={variant}/>
+      <LayoutSample prefs={prefs} style={variant} kind={kind}/>
     </button>)}
   </div>;
 }
@@ -336,7 +336,13 @@ function AppearanceSettingsSections({prefs,running,onChange,onPartChange}:{
         </div>
       </div>}
     </div>}
-    {HOST_LIST_STYLING&&<LayoutPicker prefs={prefs} disabled={!running} onSelect={variant=>onChange([['layoutVariant',variant]])}/>}
+    {HOST_LIST_STYLING&&<div className="ha-part-columns">{(['source','method'] as const).map(kind=>{
+      const config=prefs[PART_FIELDS[kind]];
+      return <div key={kind}>
+        <div className="ha-section-row"><strong>{t(`ui.${kind}`)}</strong></div>
+        <LayoutPicker prefs={prefs} kind={kind} disabled={!running} onSelect={variant=>onPartChange(kind,{...config,layoutVariant:variant})}/>
+      </div>;
+    })}</div>}
     {HOST_LIST_STYLING&&<div className="ha-tuning">
       <div className="ha-tuning-head">
         <strong>{t('ui.colorMode')}</strong>
@@ -409,7 +415,7 @@ export function BadgeDesigner({values,setValue,running,onLiveChange,liveDirty=fa
     const fragments=path.split('.');
     const type=fragments[0]==='sourceConfig' ? t('ui.source') : fragments[0]==='methodConfig' ? t('ui.method') : '';
     if(!type)return path;
-    const category=fragments[1]==='icons'?t('ui.icon'):
+    const category=fragments[1]==='layoutVariant'?t('ui.layouts'):fragments[1]==='icons'?t('ui.icon'):
       fragments[1]==='labels'?t('ui.text'):
       fragments[1]==='colors'?t('ui.color'):t(PART_FLAG_KEYS[fragments[1]!]??'ui.enabled');
     return `${type} · ${category}${fragments[2]?` · ${t(`ui.values.${fragments[2]}`)}`:''}`;
@@ -417,7 +423,7 @@ export function BadgeDesigner({values,setValue,running,onLiveChange,liveDirty=fa
   const formatChangeValue=(path:string,value:string)=>{
     if(value==='on')return t('ui.changeOn');
     if(value==='off')return t('ui.changeOff');
-    if(path==='layoutVariant')return t(`ui.layout.${value}`);
+    if(path==='layoutVariant'||path.endsWith('.layoutVariant'))return value==='-'?'-':t(`ui.layout.${value}`);
     if(path==='palettePreset')return t(`ui.palettes.${value}`);
     if(path==='colorMode')return t(`ui.colorModes.${value}`);
     if(path==='position')return t(`ui.positions.${value}`);
@@ -509,7 +515,10 @@ function HostInheritanceControls({effective,myDefaults,values,running,onClear}: 
   const dialogRef=useRef<HTMLDivElement>(null);
   // Without host-list styling only the part texts can differ, so only they are listed.
   const groupKeys=HOST_GROUP_KEYS.filter(key=>HOST_LIST_STYLING||key!=='compositionOverride');
-  const partSummary=(config:PartAppearance)=>[HOST_LIST_STYLING&&config.showIcon?t('ui.icon'):null,config.showLabel?t('ui.text'):null].filter(Boolean).join(' + ') || t('ui.hiddenPart');
+  const partSummary=(config:PartAppearance)=>[
+    t(`ui.layout.${hostListLayout(config.layoutVariant??effective.layoutVariant,effective.colorMode)}`),
+    [HOST_LIST_STYLING&&config.showIcon?t('ui.icon'):null,config.showLabel?t('ui.text'):null].filter(Boolean).join(' + ') || t('ui.hiddenPart'),
+  ].join(' · ');
   const compositionSummary=(prefs:DisplayPreferences)=>[
     t(`ui.layout.${hostListLayout(prefs.layoutVariant,prefs.colorMode)}`),t(`ui.colorModes.${prefs.colorMode}`),
     ...(prefs.colorMode==='custom'?[t(`ui.palettes.${prefs.palettePreset}`),`${t('ui.colorSaturation')}: ${prefs.colorSaturation}%`,`${t('ui.colorBrightness')}: ${prefs.colorBrightness}%`]:[]),

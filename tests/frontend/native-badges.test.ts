@@ -50,6 +50,49 @@ async function start(){
 }
 
 describe('native host badge data',()=>{
+  it.each([
+    ['auth-badge-designer','sourceConfig','methodConfig'],
+    ['auth-badge-composition-override','sourceOverride','methodOverride'],
+  ])('edits independent layouts in %s without changing the other part',async(component,sourceKey,methodKey)=>{
+    const runtime=await start();
+    const setValue=vi.fn();
+    const values={colorMode:'custom',compositionOverride:JSON.stringify({colorMode:'custom'}),
+      [sourceKey]:JSON.stringify({layoutVariant:'bare',labels:{host:'LOCAL'}}),
+      [methodKey]:JSON.stringify({layoutVariant:'pill',showIcon:true,showLabel:false})};
+    const element=runtime.renderSettingsComponent(component,{values,setValue,running:true});
+    const source=element.querySelector('[data-ha-layout-kind="source"]')!;
+    const method=element.querySelector('[data-ha-layout-kind="method"]')!;
+    expect(source.querySelector('[data-ha-picker-item="bare"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(method.querySelector('[data-ha-picker-item="pill"]')?.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(source.querySelector('[data-ha-picker-item="outline"]')!);
+    fireEvent.click(method.querySelector('[data-ha-picker-item="bare"]')!);
+    expect(setValue.mock.calls.map(([key,value])=>[key,JSON.parse(value).layoutVariant])).toEqual([[sourceKey,'outline'],[methodKey,'bare']]);
+    expect(JSON.parse(setValue.mock.calls[0]![1]).labels.host).toBe('LOCAL');
+    expect(JSON.parse(setValue.mock.calls[1]![1]).showLabel).toBe(false);
+    setValue.mockClear();
+    if(component==='auth-badge-composition-override'){
+      fireEvent.click(element.querySelectorAll('.ha-inherit-single')[1]!);
+      expect(setValue.mock.calls).toEqual([[sourceKey,null]]);
+    }
+  });
+
+  it('draws different Source and Method styles in host rows and settings preview',async()=>{
+    const runtime=await start();
+    const sourceConfig=JSON.stringify({layoutVariant:'bare'}),methodConfig=JSON.stringify({layoutVariant:'pill',showIcon:true,showLabel:false});
+    const row=runtime.renderHostItems('badge',host({compositionOverride:JSON.stringify({colorMode:'custom'}),sourceOverride:sourceConfig,methodOverride:methodConfig}));
+    await waitFor(()=>expect(row.textContent).toContain('HOST'));
+    expect(row.querySelectorAll('[data-data-badge]')).toHaveLength(1);
+    expect(row.querySelector('[data-data-badge]')?.textContent).toBe('\u200b');
+    expect(row.querySelector('[data-data-badge]')?.parentElement?.style.backgroundColor).toContain('85%');
+    const element=runtime.renderSettingsComponent('auth-badge-designer',{values:{colorMode:'custom',sourceConfig,methodConfig},setValue:vi.fn(),running:true});
+    const source=element.querySelector('[data-ha-layout-kind="source"] [data-ha-picker-item="bare"]')!;
+    const method=element.querySelector('[data-ha-layout-kind="method"] [data-ha-picker-item="pill"]')!;
+    expect(source.textContent).toContain('CRED');expect(source.querySelector('[data-data-badge]')).toBeNull();
+    expect(method.querySelector('[data-data-badge]')?.textContent).toBe('\u200b');
+    expect(method.querySelector('[data-data-badge]')?.parentElement?.style.backgroundColor).toContain('85%');
+    expect(method.querySelectorAll('svg')).toHaveLength(1);
+  });
+
   it('passes custom icons and colors to the real filled badge renderer',async()=>{
     const runtime=await start();
     const element=runtime.renderHostItems('badge',host({
@@ -105,7 +148,7 @@ describe('native host badge data',()=>{
   it('exposes only supported layouts, icons and palettes while hiding size and position',async()=>{
     const runtime=await start();
     const element=runtime.renderSettingsComponent('auth-badge-designer',{values:{colorMode:'custom'},setValue:vi.fn(),running:true});
-    expect(element.querySelectorAll('.ha-layout-choice')).toHaveLength(3);
+    expect(element.querySelectorAll('.ha-layout-choice')).toHaveLength(6);
     expect(element.querySelectorAll('.ha-palette-choice')).toHaveLength(18);
     expect(element.querySelector('.ha-positions')).toBeNull();
     expect(element.querySelector('.ha-size-grid')).toBeNull();
@@ -197,10 +240,10 @@ describe('native host badge data',()=>{
     expect(setValue).not.toHaveBeenCalled();
     fireEvent.keyDown(rail,{key:'ArrowRight'});
     fireEvent.keyDown(rail,{key:'ArrowLeft'});
-    expect(setValue.mock.calls).toEqual([['layoutVariant','bare'],['layoutVariant','bare']]);
+    expect(setValue.mock.calls.map(([key,value])=>[key,JSON.parse(value).layoutVariant])).toEqual([['sourceConfig','bare'],['sourceConfig','bare']]);
     setValue.mockClear();
     for(let i=0;i<4;i++)fireEvent.wheel(rail,{deltaY:120});
-    expect(setValue.mock.calls).toEqual([['layoutVariant','bare'],['layoutVariant','outline'],['layoutVariant','bare'],['layoutVariant','outline']]);
+    expect(setValue.mock.calls.map(([key,value])=>[key,JSON.parse(value).layoutVariant])).toEqual([['sourceConfig','bare'],['sourceConfig','outline'],['sourceConfig','bare'],['sourceConfig','outline']]);
     expect(values.layoutVariant).toBe('pill');
     const restored=runtime.renderSettingsComponent('auth-badge-designer',{values:{...values,colorMode:'custom'},setValue:vi.fn(),running:true});
     const restoredPill=restored.querySelector<HTMLButtonElement>('[data-ha-picker-item="pill"]')!;

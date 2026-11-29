@@ -14,7 +14,7 @@ export function diffAppearance(saved:DisplayPreferences,draft:DisplayPreferences
     add(key,saved[key],draft[key]);
   for(const kind of ['sourceConfig','methodConfig'] as const){
     const before:PartAppearance=saved[kind],after:PartAppearance=draft[kind];
-    for(const key of ['enabled','showIcon','showLabel'] as const)add(`${kind}.${key}`,before[key],after[key]);
+    for(const key of ['enabled','showIcon','showLabel','layoutVariant'] as const)add(`${kind}.${key}`,before[key],after[key]);
     for(const recordKey of ['icons','labels','colors'] as const){
       const keys=new Set([...Object.keys(before[recordKey]),...Object.keys(after[recordKey])]);
       for(const key of [...keys].sort())add(`${kind}.${recordKey}.${key}`,before[recordKey][key],after[recordKey][key]);
