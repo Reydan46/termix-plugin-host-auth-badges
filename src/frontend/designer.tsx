@@ -287,11 +287,11 @@ function PartEditor({kind,config,onChange,palette='signature',disabled=false,col
       const modified=isLabelModified(config,kind,key);
       const iconChanged=isIconModified(config,kind,key);
       const colorChanged=isColorModified(config,key);
-      return <div key={key} className="ha-edit-row" data-ha-plain={HOST_LIST_STYLING?undefined:"true"}>
+      return <div key={key} className="ha-edit-row" data-ha-plain={HOST_LIST_STYLING?undefined:"true"} data-ha-theme={colorsDisabled?"true":undefined}>
         <span className="ha-value-name">{t(`ui.values.${key}`)}</span>
         {HOST_LIST_STYLING&&<>
         <button type="button" className="ha-icon-button" aria-label={`${t('ui.chooseIcon')}: ${t(`ui.values.${key}`)}`} title={t('ui.chooseIcon')}
-          disabled={disabled} onClick={event=>{lastIconButton.current=event.currentTarget;setIconKey(key);}} style={{color:accent}}><BadgeIcon name={iconFor(config,kind,key)}/></button>
+          disabled={disabled} onClick={event=>{lastIconButton.current=event.currentTarget;setIconKey(key);}} style={{color:colorsDisabled?(kind==='source'?'var(--foreground)':'var(--muted-foreground)'):accent}}><BadgeIcon name={iconFor(config,kind,key)}/></button>
         <button type="button" className="ha-item-reset" data-ha-visible={iconChanged} disabled={disabled||!iconChanged} tabIndex={iconChanged?0:-1} aria-hidden={!iconChanged} title={t('ui.resetIcon')} aria-label={`${t('ui.resetIcon')}: ${t(`ui.values.${key}`)}`} onClick={()=>commit(resetIcon(pendingPart.current,key))}>↺</button>
         </>}
         <input className="ha-label-input" type="text" maxLength={32} aria-label={`${t('ui.label')}: ${t(`ui.values.${key}`)}`}
@@ -299,8 +299,8 @@ function PartEditor({kind,config,onChange,palette='signature',disabled=false,col
           disabled={disabled} onChange={e=>setLabel(key,e.target.value)}
           title={t('ui.label')}/>
         <button className="ha-item-reset" type="button" data-ha-visible={modified} disabled={disabled||!modified} tabIndex={modified?0:-1} aria-hidden={!modified} onClick={()=>resetLabel(key)} title={t('ui.resetLabel')} aria-label={`${t('ui.resetLabel')}: ${t(`ui.values.${key}`)}`}>↺</button>
-        {HOST_LIST_STYLING&&<>
-        <input className="ha-color" type="color" disabled={disabled||colorsDisabled||palette==='monochrome'} value={accent} onChange={e=>setColor(key,e.target.value)}
+        {HOST_LIST_STYLING&&!colorsDisabled&&<>
+        <input className="ha-color" type="color" disabled={disabled||palette==='monochrome'} value={accent} onChange={e=>setColor(key,e.target.value)}
           aria-label={`${t('ui.color')}: ${t(`ui.values.${key}`)}`} title={palette==='monochrome'?t('ui.monoHint'):t('ui.color')}/>
         <button type="button" className="ha-item-reset" data-ha-visible={colorChanged} disabled={disabled||colorsDisabled||!colorChanged} tabIndex={colorChanged?0:-1} aria-hidden={!colorChanged} title={t('ui.resetColor')} aria-label={`${t('ui.resetColor')}: ${t(`ui.values.${key}`)}`} onClick={()=>commit(resetColor(pendingPart.current,key))}>↺</button>
         </>}
@@ -321,6 +321,7 @@ function AppearanceSettingsSections({prefs,running,onChange,onPartChange}:{
 }){
   const {t}=useTranslation();
   const [advancedOpen,setAdvancedOpen]=useState(false);
+  const [colorAdjustmentsOpen,setColorAdjustmentsOpen]=useState(false);
   const describe=(config:PartAppearance)=>!config.enabled||(!config.showLabel&&!(HOST_LIST_STYLING&&config.showIcon))
     ?t('ui.hiddenPart'):[HOST_LIST_STYLING&&config.showIcon&&t('ui.icon'),config.showLabel&&t('ui.text')].filter(Boolean).join(' + ');
   const set=(key:string,value:unknown)=>onChange([[key,value]]);
@@ -337,17 +338,29 @@ function AppearanceSettingsSections({prefs,running,onChange,onPartChange}:{
     </div>}
     {HOST_LIST_STYLING&&<LayoutPicker prefs={prefs} disabled={!running} onSelect={variant=>onChange([['layoutVariant',variant]])}/>}
     {HOST_LIST_STYLING&&<div className="ha-tuning">
-      <div className="ha-tuning-head"><strong>{t('ui.colors')}</strong></div>
-      <div className="ha-color-modes ha-part-tools" role="group" aria-label={t('ui.colorMode')}>
-        {(['theme','custom'] as const).map(mode=><button key={mode} type="button" className="ha-segment"
-          aria-pressed={prefs.colorMode===mode} disabled={!running} onClick={()=>set('colorMode',mode)}>{t(`ui.colorModes.${mode}`)}</button>)}
+      <div className="ha-tuning-head">
+        <strong>{t('ui.colorMode')}</strong>
+        <div className="ha-color-modes ha-part-tools" role="group" aria-label={t('ui.colorMode')}>
+          {(['theme','custom'] as const).map(mode=><button key={mode} type="button" className="ha-segment"
+            aria-pressed={prefs.colorMode===mode} disabled={!running} onClick={()=>set('colorMode',mode)}>{t(`ui.colorModes.${mode}`)}</button>)}
+        </div>
       </div>
+      {prefs.colorMode==='custom'&&<>
+      <PalettePicker value={prefs.palettePreset} disabled={!running} onSelect={value=>set('palettePreset',value)}/>
+      <Disclosure title={t('ui.colorAdjustments')}
+        summary={prefs.colorSaturation===100&&prefs.colorBrightness===100?t('ui.originalColors'):`${t('ui.colorSaturation')}: ${prefs.colorSaturation}% · ${t('ui.colorBrightness')}: ${prefs.colorBrightness}%`}
+        open={colorAdjustmentsOpen} onToggle={()=>setColorAdjustmentsOpen(open=>!open)}>
+      <div className="ha-color-adjustments">
+        <SizeControl label={t('ui.colorSaturation')} value={prefs.colorSaturation} min={0} max={100} disabled={!running}
+          onChange={value=>set('colorSaturation',value)}/>
+        <SizeControl label={t('ui.colorBrightness')} value={prefs.colorBrightness} min={0} max={200} disabled={!running}
+          onChange={value=>set('colorBrightness',value)}/>
+        <button type="button" className="ha-segment" disabled={!running||(prefs.colorSaturation===100&&prefs.colorBrightness===100)}
+          onClick={()=>onChange([['colorSaturation',100],['colorBrightness',100]])}>{t('ui.resetColorAdjustments')}</button>
+      </div>
+      </Disclosure>
+      </>}
       <p className="ha-host-save-note">{t('ui.nativeColorHelp')}</p>
-      <SizeControl label={t('ui.colorSaturation')} value={prefs.colorSaturation} min={0} max={100} disabled={!running||prefs.colorMode==='theme'}
-        onChange={value=>set('colorSaturation',value)}/>
-      <SizeControl label={t('ui.colorBrightness')} value={prefs.colorBrightness} min={0} max={200} disabled={!running||prefs.colorMode==='theme'}
-        onChange={value=>set('colorBrightness',value)}/>
-      <PalettePicker value={prefs.palettePreset} disabled={!running||prefs.colorMode==='theme'} onSelect={value=>set('palettePreset',value)}/>
       {HOST_LIST_GEOMETRY&&<div className="ha-size-grid">
         <SizeControl label={t('ui.textSize')} value={prefs.textSize} min={60} max={220} disabled={!running}
           onChange={value=>set('textSize',value)}/>

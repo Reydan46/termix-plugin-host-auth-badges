@@ -25,6 +25,22 @@ const host=(settings:Record<string,unknown>)=>({
   id:42,name:'test-host',authType:'key',enableSsh:true,
   pluginSettings:{'host-auth-badges':settings},
 });
+
+describe('theme color editor',()=>{
+  it('shows neutral category icons and no palette color swatches in Termix colors mode',async()=>{
+    const runtime=await start();
+    const element=runtime.renderSettingsComponent('auth-badge-designer',{
+      values:{colorMode:'theme',sourceConfig:JSON.stringify({colors:{host:'#ff0000'}})},setValue:vi.fn(),running:true,
+    });
+    fireEvent.click(element.querySelector(`section[aria-label="${locales.ui.advancedTitle}"] .ha-disclosure-toggle`)!);
+    for(const [kind,color] of [['source','var(--foreground)'],['method','var(--muted-foreground)']]){
+      const editor=element.querySelector(`[data-ha-editor-kind="${kind}"]`)!;
+      expect(editor.querySelectorAll('.ha-icon-button').length).toBeGreaterThan(0);
+      for(const icon of editor.querySelectorAll<HTMLElement>('.ha-icon-button'))expect(icon.style.color).toBe(color);
+      expect(editor.querySelector('input[type="color"]')).toBeNull();
+    }
+  });
+});
 async function start(){
   app=await renderWithApp(plugin,{manifest:manifest as never,locales});
   return app;
@@ -115,11 +131,16 @@ describe('native host badge data',()=>{
     const controls=within(element);
     fireEvent.click(controls.getByRole('button',{name:locales.ui.colorModes.theme}));
     expect(setValue).toHaveBeenCalledWith('colorMode','theme');
+    expect(controls.queryByRole('slider',{name:locales.ui.colorSaturation})).toBeNull();
+    fireEvent.click(element.querySelector(`section[aria-label="${locales.ui.colorAdjustments}"] .ha-disclosure-toggle`)!);
     const slider=controls.getByRole('slider',{name:locales.ui.colorSaturation});
     fireEvent.change(slider,{target:{value:'25'}});
     expect(setValue).toHaveBeenCalledWith('colorSaturation',25);
     fireEvent.change(controls.getByRole('slider',{name:locales.ui.colorBrightness}),{target:{value:'150'}});
     expect(setValue).toHaveBeenCalledWith('colorBrightness',150);
+    setValue.mockClear();
+    fireEvent.click(controls.getByRole('button',{name:locales.ui.resetColorAdjustments}));
+    expect(setValue.mock.calls).toEqual([['colorSaturation',100],['colorBrightness',100]]);
     fireEvent.click(controls.getByRole('button',{name:locales.ui.resetAppearance}));
     expect(setValue).toHaveBeenCalledWith('colorMode','custom');
     expect(setValue).toHaveBeenCalledWith('colorSaturation',100);
@@ -129,12 +150,12 @@ describe('native host badge data',()=>{
   it('theme settings retain icon and label editing and preview standard native colors',async()=>{
     const runtime=await start();
     const element=runtime.renderSettingsComponent('auth-badge-designer',{values:{colorMode:'theme',layoutVariant:'pill'},setValue:vi.fn(),running:true});
-    expect(within(element).getByRole('slider',{name:locales.ui.colorSaturation}).hasAttribute('disabled')).toBe(true);
-    expect(within(element).getByRole('slider',{name:locales.ui.colorBrightness}).hasAttribute('disabled')).toBe(true);
-    expect(Array.from(element.querySelectorAll('.ha-palette-choice')).every(button=>button.hasAttribute('disabled'))).toBe(true);
+    expect(within(element).queryByRole('slider',{name:locales.ui.colorSaturation})).toBeNull();
+    expect(within(element).queryByRole('slider',{name:locales.ui.colorBrightness})).toBeNull();
+    expect(element.querySelector('.ha-palette-choice')).toBeNull();
     const advanced=element.querySelector(`section[aria-label="${locales.ui.advancedTitle}"] .ha-disclosure-toggle`)!;
     fireEvent.click(advanced);
-    expect(Array.from(element.querySelectorAll('.ha-color')).every(input=>input.hasAttribute('disabled'))).toBe(true);
+    expect(element.querySelector('.ha-color')).toBeNull();
     expect(element.querySelector('.ha-icon-button')?.hasAttribute('disabled')).toBe(false);
     expect(element.querySelector('.ha-label-input')?.hasAttribute('disabled')).toBe(false);
     const preview=element.querySelector(`section[aria-label="${locales.ui.preview}"] .ha-disclosure-toggle`)!;

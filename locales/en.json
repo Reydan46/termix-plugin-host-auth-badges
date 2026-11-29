@@ -211,6 +211,9 @@
     "colorSaturation": "Color saturation",
     "nativeColorHelp": "Saturation changes color intensity; brightness darkens or lightens palette colors. These do not control fill opacity. Termix colors use separate standard text and border colors with a transparent background. Palette mode ties text, border and background to one color; badge height is fixed by Termix.",
     "colorBrightness": "Color brightness",
+    "colorAdjustments": "Additional color correction",
+    "originalColors": "Original colors",
+    "resetColorAdjustments": "Reset color correction",
     "filledUnavailable": "Filled requires palette colors. Termix colors use the standard outline."
   }
 }

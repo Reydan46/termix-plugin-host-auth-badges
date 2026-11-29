@@ -139,8 +139,9 @@
 .ha-layout-title { font-size:10px; font-weight:650; flex:0 0 auto; }
 .ha-layout-sample { min-width:0; max-width:100%; overflow:visible; display:inline-flex; justify-content:flex-start; white-space:nowrap; flex:1 1 auto; }
 .ha-layout-sample [data-host-auth-badge] { pointer-events:none; }
-.ha-tuning { border-top:1px solid var(--border,#5555); border-bottom:1px solid var(--border,#5555); padding:5px 0; gap:6px; }
+.ha-tuning { flex-direction:column; align-items:stretch; border-top:1px solid var(--border,#5555); border-bottom:1px solid var(--border,#5555); padding:5px 0; gap:6px; }
 .ha-tuning-head { justify-content:flex-start; }
+.ha-color-adjustments { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:6px 18px; }
 .ha-size-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 12px; width:100%; }
 .ha-palette-list { display:flex; flex-wrap:nowrap; gap:7px; width:100%; }
 .ha-palette-choice { display:flex; flex:0 0 172px; align-items:center; justify-content:center; gap:6px; min-width:172px; min-height:28px; padding:3px 7px; border:1px solid var(--border,#555); border-radius:7px; color:var(--foreground,#eee); background:var(--card,var(--background,#181818)); font-size:11px; scroll-snap-align:start; }
@@ -166,6 +167,7 @@
 .ha-part-rows { display:flex; flex-direction:column; }
 .ha-edit-row { display:grid; grid-template-columns:minmax(48px,.85fr) 24px 15px minmax(44px,1.2fr) 15px 23px 15px; gap:3px; align-items:center; height:29px; position:relative; }
 .ha-edit-row[data-ha-plain] { grid-template-columns:minmax(48px,.85fr) minmax(44px,1.6fr) 15px; }
+.ha-edit-row[data-ha-theme] { grid-template-columns:minmax(48px,.85fr) 24px 15px minmax(44px,1.2fr) 15px; }
 .ha-value-name { color:var(--muted-foreground,#b7b7b7); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10px; }
 .ha-icon-button { height:24px; width:24px; display:flex; justify-content:center; align-items:center; border:1px solid var(--border,#555); background:var(--background,#222); border-radius:5px; }
 .ha-icon-button .ha-icon, .ha-icon-cell .ha-icon { height:15px; width:15px; }
