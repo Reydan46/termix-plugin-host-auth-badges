@@ -42,18 +42,18 @@ test('source/method overrides inherit independently and serialized values are st
 });
 test('reset values remain the requested simple default without altering enabled state',()=>{
  const prefs=normalizePreferences({});
- assert.equal(prefs.layoutVariant,'bare');
+ assert.equal(prefs.layoutVariant,'outline');
  assert.equal(prefs.palettePreset,'catppuccin');
  assert.equal(prefs.position,'after');
  assert.equal(prefs.sourceConfig.showIcon,false);
  assert.equal(prefs.sourceConfig.showLabel,true);
- assert.equal(prefs.methodConfig.showIcon,true);
+ assert.equal(prefs.methodConfig.showIcon,false);
  assert.equal(prefs.methodConfig.showLabel,true);
  assert.equal(prefs.textSize,100);
  assert.equal(prefs.iconSize,100);
 });
 test('unknown layout falls back to the default',()=>{
- assert.equal(normalizePreferences({layoutVariant:'no-such-layout'}).layoutVariant,'bare');
+ assert.equal(normalizePreferences({layoutVariant:'no-such-layout'}).layoutVariant,'outline');
 });
 test('unconfigured hosts share the global preferences object, avoiding unnecessary decoding',()=>{
  const prefs=normalizePreferences({});
@@ -74,7 +74,7 @@ test('only changed host override group is parsed and other parts retain referenc
 });
 test('host renderer re-evaluates current authentication and effective settings on every core host update',()=>{
  const frontend=read('src/frontend/index.tsx');
- for(const value of ['host.pluginSettings','resolveForHost(userPrefs, host.pluginSettings','classifyHost(host, visibleCredentials','useValue: useAuthBadges'])
+ for(const value of ['host.pluginSettings','resolveForHost(userPrefs, savedAppearance.resolve(snapshot,hostSettings))','classifyHost(host, visibleCredentials','useValue: useAuthBadges'])
    assert.ok(frontend.includes(value),`missing correctness path ${value}`);
  assert.doesNotMatch(frontend,/useMemo\(/);
 });

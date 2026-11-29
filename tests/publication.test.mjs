@@ -12,7 +12,7 @@ const pick = (input,key) => key.split('.').reduce((node,part)=>node?.[part],inpu
 
 test('release metadata identifies actual intended maintainer, stable plugin ID and version',()=>{
  assert.equal(manifest.id,'host-auth-badges');
- assert.equal(manifest.version,'1.1.0');
+ assert.equal(manifest.version,'1.2.0');
  assert.equal(manifest.author?.name,'Reydan46');
  assert.equal(manifest.author?.url,'https://github.com/Reydan46');
  assert.equal(manifest.repository,'https://github.com/Reydan46/termix-plugin-host-auth-badges');
@@ -33,6 +33,7 @@ test('official shared CI, SDK Vitest adapter and release workflow are prepared',
  assert.match(release,/id-token:\s*write/);
  assert.match(release,/attestations:\s*write/);
  assert.match(release,/dry-run/);
+ assert.doesNotMatch(release,/\boverwrite\b/, 'the shared workflow accepts only release and dry-run');
  assert.match(source('vitest.config.ts'),/pluginVitestConfig\(import\.meta\.url\)/);
  const sdkBridge=source('tests/backend/node-regressions.test.ts');
  assert.match(sdkBridge,/from ['"]vitest['"]/);
@@ -41,10 +42,11 @@ test('official shared CI, SDK Vitest adapter and release workflow are prepared',
  assert.match(pkg.scripts['test:sdk'],/termix-plugin test/);
  assert.ok(pkg.devDependencies.vitest);
 });
-test('publishing guide covers the release checks and the unverified inheritance reset',()=>{
+test('publishing guide covers the release checks and inheritance',()=>{
  const guide=source('docs/publishing.md');
- for(const term of ['package-lock.json','npm ci','npm run typecheck','npm run pack','setValue(field, null)','SHA-256'])
+ for(const term of ['package-lock.json','npm ci','npm run typecheck','npm run pack','inheritance','SHA-256'])
   assert.ok(guide.includes(term),`publish instructions should mention ${term}`);
+ assert.doesNotMatch(guide,/setValue\(field, null\)/);
  assert.ok(existsSync(new URL('LICENSE',root)));
 });
 
@@ -54,7 +56,7 @@ test('branch policy: main is the only long-lived branch, dev-X.Y.Z is a temporar
  const docs=source('docs/publishing.md');
  assert.match(docs,/Default branch = main/);
  assert.match(source('CONTRIBUTING.md'),/`dev-1\.0\.0`/);
- assert.deepEqual(source('CHANGELOG.md').match(/^## \d+\.\d+\.\d+/gm),['## 1.1.0','## 1.0.2','## 1.0.1','## 1.0.0']);
+ assert.deepEqual(source('CHANGELOG.md').match(/^## \d+\.\d+\.\d+/gm),['## 1.2.0','## 1.1.0','## 1.0.2','## 1.0.1','## 1.0.0']);
 });
 
 test('both READMEs describe the same layouts, palettes, icons and settings',()=>{

@@ -1,7 +1,8 @@
 import { useTranslation } from '@termix-ssh/plugin-sdk/frontend';
-import { AuthBadgeView } from './view';
+import { NativeBadgePreview } from './nativePreview';
 import type { DisplayPreferences } from './preferences';
 import type { AuthInfo } from './classify';
+import type { PartKind } from './appearance';
 
 const PREVIEW_HOSTS: readonly {name:string; info:AuthInfo}[] = [
   {name:'server-01',info:{source:'credential',method:'key',uncertain:false,reason:'preview'}},
@@ -15,22 +16,24 @@ const PREVIEW_HOSTS: readonly {name:string; info:AuthInfo}[] = [
   {name:'unknown-host',info:{source:'unknown',method:'unknown',uncertain:true,reason:'preview'}},
 ];
 
-/** Renders every synthetic example host with the shared host-row renderer. */
+/** Renders synthetic examples from the same plain data used by host rows. */
 export function BadgePreview({preferences}: {preferences: DisplayPreferences}) {
   const {t}=useTranslation();
-  // Preview shares the exact host-row renderer, but intentionally ignores Enabled.
+  // Preview intentionally ignores Enabled; the shell owns the actual row renderer.
   const demoPrefs = { ...preferences, enabled: true };
   return <div className="ha-preview" data-host-auth-preview-panel="">
     <div className="ha-preview-grid">{PREVIEW_HOSTS.map(sample=><div className="ha-preview-case" key={sample.name}>
-      {preferences.position==='before' && <AuthBadgeView info={sample.info} preferences={demoPrefs} t={t} preview/>}
       <span className="ha-preview-name">{sample.name}</span>
-      {preferences.position==='after' && <AuthBadgeView info={sample.info} preferences={demoPrefs} t={t} preview/>}
+      <NativeBadgePreview info={sample.info} preferences={demoPrefs} t={t}/>
     </div>)}</div>
   </div>;
 }
 
-export function LayoutSample({prefs,style}:{prefs:DisplayPreferences;style:DisplayPreferences['layoutVariant']}){
+export function LayoutSample({prefs,style,kind}:{prefs:DisplayPreferences;style:DisplayPreferences['layoutVariant'];kind:PartKind}){
   const {t}=useTranslation();
   const example=PREVIEW_HOSTS[0]!;
-  return <span className="ha-layout-sample"><AuthBadgeView info={example.info} preferences={{...prefs,enabled:true,layoutVariant:style}} t={t} preview/></span>;
+  const configKey=kind==='source'?'sourceConfig':'methodConfig';
+  const otherKey=kind==='source'?'methodConfig':'sourceConfig';
+  const preferences={...prefs,enabled:true,[configKey]:{...prefs[configKey],layoutVariant:style},[otherKey]:{...prefs[otherKey],enabled:false}};
+  return <span className="ha-layout-sample"><NativeBadgePreview info={example.info} preferences={preferences} t={t}/></span>;
 }

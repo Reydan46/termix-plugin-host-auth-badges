@@ -5,8 +5,8 @@ import {
   type PartAppearance, type PartKind,
 } from './appearance';
 import {
-  effectiveColor, LAYOUT_VARIANTS, PALETTE_PRESETS, PALETTES, editableLabel,
-  hasModifiedLabels, HOST_LIST_STYLING, isLabelModified, withDefaultLabels, withUpdatedLabel,
+  effectiveColor, HOST_LIST_LAYOUTS, hostListLayout, PALETTE_PRESETS, PALETTES, editableLabel,
+  hasModifiedLabels, HOST_LIST_STYLING, HOST_LIST_GEOMETRY, isLabelModified, withDefaultLabels, withUpdatedLabel,
   type LayoutVariant, type PalettePreset,
 } from './design';
 import { BadgePreview, LayoutSample } from './preview';
@@ -15,7 +15,6 @@ import { ICON_GROUPS, searchIcons, type IconDefinition, type IconName } from './
 import { mergeDraftValues, normalizePreferences, resolveForHost, isMethodIconOnly, type DisplayPreferences } from './preferences';
 import { INITIAL_WHEEL_STATE, wheelPixels, stepSelection, stepRange } from './wheel';
 import { diffAppearance, type AppearanceChange } from './changes';
-import {HOST_GROUP_KEYS, GROUP_LABEL_KEYS, inheritanceSummary, clearHostGroups, type HostGroupKey} from './inheritance';
 
 const PART_FIELDS={source:'sourceConfig',method:'methodConfig'} as const;
 const HOST_FIELDS={source:'sourceOverride',method:'methodOverride'} as const;
@@ -192,21 +191,24 @@ function IconDialog({selected,onSelect,onClose}:{selected:IconName;onSelect:(ico
     </div>
   </div>;
 }
-function LayoutPicker({prefs,onSelect,disabled=false}:{prefs:DisplayPreferences;onSelect:(v:LayoutVariant)=>void;disabled?:boolean}){
+function LayoutPicker({prefs,kind,onSelect,disabled=false}:{prefs:DisplayPreferences;kind:PartKind;onSelect:(v:LayoutVariant)=>void;disabled?:boolean}){
   const {t}=useTranslation();
-  const rail=useWheelPicker(LAYOUT_VARIANTS,prefs.layoutVariant,onSelect,disabled);
-  return <div className="ha-layout-choices ha-choice-rail" ref={rail} role="group" aria-label={t('ui.layouts')}
+  const active=hostListLayout(prefs[PART_FIELDS[kind]].layoutVariant??prefs.layoutVariant,prefs.colorMode);
+  const options:readonly LayoutVariant[]=prefs.colorMode==='theme'?HOST_LIST_LAYOUTS.filter(variant=>variant!=='pill'):HOST_LIST_LAYOUTS;
+  const rail=useWheelPicker(options,active,onSelect,disabled);
+  return <div className="ha-layout-choices ha-choice-rail" ref={rail} role="group" aria-label={`${t(`ui.${kind}`)} · ${t('ui.layouts')}`} data-ha-layout-kind={kind}
     onKeyDown={event=>{
       if(disabled||!['ArrowLeft','ArrowRight'].includes(event.key))return;
       event.preventDefault();
       const direction=event.key==='ArrowRight'?1:-1;
-      const index=Math.max(0,LAYOUT_VARIANTS.indexOf(prefs.layoutVariant));
-      onSelect(LAYOUT_VARIANTS[(index+direction+LAYOUT_VARIANTS.length)%LAYOUT_VARIANTS.length]!);
+      const index=options.indexOf(active);
+      onSelect(options[(index+direction+options.length)%options.length]!);
     }}>
-    {LAYOUT_VARIANTS.map(variant=><button key={variant} type="button" className="ha-layout-choice" data-active={prefs.layoutVariant===variant}
-      data-ha-picker-item={variant} aria-pressed={prefs.layoutVariant===variant} disabled={disabled} onClick={()=>onSelect(variant)}>
+    {HOST_LIST_LAYOUTS.map(variant=><button key={variant} type="button" className="ha-layout-choice" data-active={active===variant}
+      data-ha-picker-item={variant} aria-pressed={active===variant} disabled={disabled||(variant==='pill'&&prefs.colorMode==='theme')}
+      title={variant==='pill'&&prefs.colorMode==='theme'?t('ui.filledUnavailable'):undefined} onClick={()=>onSelect(variant)}>
       <span className="ha-layout-title">{t(`ui.layout.${variant}`)}</span>
-      <LayoutSample prefs={prefs} style={variant}/>
+      <LayoutSample prefs={prefs} style={variant} kind={kind}/>
     </button>)}
   </div>;
 }
@@ -248,8 +250,8 @@ function AppearancePreview({preferences}:{preferences:DisplayPreferences}){
 }
 
 /** Icon, short editable label and color are visible in a single row. */
-function PartEditor({kind,config,onChange,palette='signature',disabled=false}:{
-  kind:PartKind;config:PartAppearance;onChange:(v:PartAppearance)=>void;palette?:PalettePreset;disabled?:boolean;
+function PartEditor({kind,config,onChange,palette='signature',disabled=false,colorsDisabled=false}:{
+  kind:PartKind;config:PartAppearance;onChange:(v:PartAppearance)=>void;palette?:PalettePreset;disabled?:boolean;colorsDisabled?:boolean;
 }):ReactNode{
   const {t}=useTranslation();
   const [iconKey,setIconKey]=useState<string|null>(null);
@@ -284,11 +286,11 @@ function PartEditor({kind,config,onChange,palette='signature',disabled=false}:{
       const modified=isLabelModified(config,kind,key);
       const iconChanged=isIconModified(config,kind,key);
       const colorChanged=isColorModified(config,key);
-      return <div key={key} className="ha-edit-row" data-ha-plain={HOST_LIST_STYLING?undefined:"true"}>
+      return <div key={key} className="ha-edit-row" data-ha-plain={HOST_LIST_STYLING?undefined:"true"} data-ha-theme={colorsDisabled?"true":undefined}>
         <span className="ha-value-name">{t(`ui.values.${key}`)}</span>
         {HOST_LIST_STYLING&&<>
         <button type="button" className="ha-icon-button" aria-label={`${t('ui.chooseIcon')}: ${t(`ui.values.${key}`)}`} title={t('ui.chooseIcon')}
-          disabled={disabled} onClick={event=>{lastIconButton.current=event.currentTarget;setIconKey(key);}} style={{color:accent}}><BadgeIcon name={iconFor(config,kind,key)}/></button>
+          disabled={disabled} onClick={event=>{lastIconButton.current=event.currentTarget;setIconKey(key);}} style={{color:colorsDisabled?(kind==='source'?'var(--foreground)':'var(--muted-foreground)'):accent}}><BadgeIcon name={iconFor(config,kind,key)}/></button>
         <button type="button" className="ha-item-reset" data-ha-visible={iconChanged} disabled={disabled||!iconChanged} tabIndex={iconChanged?0:-1} aria-hidden={!iconChanged} title={t('ui.resetIcon')} aria-label={`${t('ui.resetIcon')}: ${t(`ui.values.${key}`)}`} onClick={()=>commit(resetIcon(pendingPart.current,key))}>↺</button>
         </>}
         <input className="ha-label-input" type="text" maxLength={32} aria-label={`${t('ui.label')}: ${t(`ui.values.${key}`)}`}
@@ -296,10 +298,10 @@ function PartEditor({kind,config,onChange,palette='signature',disabled=false}:{
           disabled={disabled} onChange={e=>setLabel(key,e.target.value)}
           title={t('ui.label')}/>
         <button className="ha-item-reset" type="button" data-ha-visible={modified} disabled={disabled||!modified} tabIndex={modified?0:-1} aria-hidden={!modified} onClick={()=>resetLabel(key)} title={t('ui.resetLabel')} aria-label={`${t('ui.resetLabel')}: ${t(`ui.values.${key}`)}`}>↺</button>
-        {HOST_LIST_STYLING&&<>
+        {HOST_LIST_STYLING&&!colorsDisabled&&<>
         <input className="ha-color" type="color" disabled={disabled||palette==='monochrome'} value={accent} onChange={e=>setColor(key,e.target.value)}
           aria-label={`${t('ui.color')}: ${t(`ui.values.${key}`)}`} title={palette==='monochrome'?t('ui.monoHint'):t('ui.color')}/>
-        <button type="button" className="ha-item-reset" data-ha-visible={colorChanged} disabled={disabled||!colorChanged} tabIndex={colorChanged?0:-1} aria-hidden={!colorChanged} title={t('ui.resetColor')} aria-label={`${t('ui.resetColor')}: ${t(`ui.values.${key}`)}`} onClick={()=>commit(resetColor(pendingPart.current,key))}>↺</button>
+        <button type="button" className="ha-item-reset" data-ha-visible={colorChanged} disabled={disabled||colorsDisabled||!colorChanged} tabIndex={colorChanged?0:-1} aria-hidden={!colorChanged} title={t('ui.resetColor')} aria-label={`${t('ui.resetColor')}: ${t(`ui.values.${key}`)}`} onClick={()=>commit(resetColor(pendingPart.current,key))}>↺</button>
         </>}
       </div>;
     })}</div>
@@ -318,37 +320,66 @@ function AppearanceSettingsSections({prefs,running,onChange,onPartChange}:{
 }){
   const {t}=useTranslation();
   const [advancedOpen,setAdvancedOpen]=useState(false);
+  const [colorAdjustmentsOpen,setColorAdjustmentsOpen]=useState(false);
   const describe=(config:PartAppearance)=>!config.enabled||(!config.showLabel&&!(HOST_LIST_STYLING&&config.showIcon))
     ?t('ui.hiddenPart'):[HOST_LIST_STYLING&&config.showIcon&&t('ui.icon'),config.showLabel&&t('ui.text')].filter(Boolean).join(' + ');
   const set=(key:string,value:unknown)=>onChange([[key,value]]);
   return <>
+    <p className="ha-host-save-note">{t('ui.nativeLimits')}</p>
     {HOST_LIST_STYLING&&<AppearancePreview preferences={prefs}/>}
     {HOST_LIST_STYLING&&<div className="ha-section-row"><strong>{t('ui.layouts')}</strong>
-      <div className="ha-layout-controls">
+      {HOST_LIST_GEOMETRY&&<div className="ha-layout-controls">
         <div className="ha-positions" role="group" aria-label={t('ui.position')}>
           {(['after','before'] as const).map(pos=><button type="button" className="ha-segment" aria-pressed={prefs.position===pos}
             key={pos} disabled={!running} onClick={()=>set('position',pos)}>{t(`ui.positions.${pos}`)}</button>)}
         </div>
-      </div>
+      </div>}
     </div>}
-    {HOST_LIST_STYLING&&<LayoutPicker prefs={prefs} disabled={!running} onSelect={variant=>onChange([['layoutVariant',variant]])}/>}
+    {HOST_LIST_STYLING&&<div className="ha-part-columns">{(['source','method'] as const).map(kind=>{
+      const config=prefs[PART_FIELDS[kind]];
+      return <div key={kind}>
+        <div className="ha-section-row"><strong>{t(`ui.${kind}`)}</strong></div>
+        <LayoutPicker prefs={prefs} kind={kind} disabled={!running} onSelect={variant=>onPartChange(kind,{...config,layoutVariant:variant})}/>
+      </div>;
+    })}</div>}
     {HOST_LIST_STYLING&&<div className="ha-tuning">
-      <div className="ha-tuning-head"><strong>{t('ui.colors')}</strong></div>
+      <div className="ha-tuning-head">
+        <strong>{t('ui.colorMode')}</strong>
+        <div className="ha-color-modes ha-part-tools" role="group" aria-label={t('ui.colorMode')}>
+          {(['theme','custom'] as const).map(mode=><button key={mode} type="button" className="ha-segment"
+            aria-pressed={prefs.colorMode===mode} disabled={!running} onClick={()=>set('colorMode',mode)}>{t(`ui.colorModes.${mode}`)}</button>)}
+        </div>
+      </div>
+      {prefs.colorMode==='custom'&&<>
       <PalettePicker value={prefs.palettePreset} disabled={!running} onSelect={value=>set('palettePreset',value)}/>
-      <div className="ha-size-grid">
+      <Disclosure title={t('ui.colorAdjustments')}
+        summary={prefs.colorSaturation===100&&prefs.colorBrightness===100?t('ui.originalColors'):`${t('ui.colorSaturation')}: ${prefs.colorSaturation}% · ${t('ui.colorBrightness')}: ${prefs.colorBrightness}%`}
+        open={colorAdjustmentsOpen} onToggle={()=>setColorAdjustmentsOpen(open=>!open)}>
+      <div className="ha-color-adjustments">
+        <SizeControl label={t('ui.colorSaturation')} value={prefs.colorSaturation} min={0} max={100} disabled={!running}
+          onChange={value=>set('colorSaturation',value)}/>
+        <SizeControl label={t('ui.colorBrightness')} value={prefs.colorBrightness} min={0} max={200} disabled={!running}
+          onChange={value=>set('colorBrightness',value)}/>
+        <button type="button" className="ha-segment" disabled={!running||(prefs.colorSaturation===100&&prefs.colorBrightness===100)}
+          onClick={()=>onChange([['colorSaturation',100],['colorBrightness',100]])}>{t('ui.resetColorAdjustments')}</button>
+      </div>
+      </Disclosure>
+      </>}
+      <p className="ha-host-save-note">{t('ui.nativeColorHelp')}</p>
+      {HOST_LIST_GEOMETRY&&<div className="ha-size-grid">
         <SizeControl label={t('ui.textSize')} value={prefs.textSize} min={60} max={220} disabled={!running}
           onChange={value=>set('textSize',value)}/>
         <SizeControl label={t('ui.iconSize')} value={prefs.iconSize} min={60} max={260} disabled={!running}
           onChange={value=>set('iconSize',value)}/>
-      </div>
+      </div>}
     </div>}
     <Disclosure title={t('ui.advancedTitle')}
       summary={`${t('ui.source')}: ${describe(prefs.sourceConfig)} · ${t('ui.method')}: ${describe(prefs.methodConfig)}`}
       open={advancedOpen} onToggle={()=>setAdvancedOpen(open=>!open)}>
       <div className="ha-part-columns">
-        <PartEditor kind="source" config={prefs.sourceConfig} disabled={!running} palette={prefs.palettePreset}
+        <PartEditor kind="source" config={prefs.sourceConfig} disabled={!running} colorsDisabled={prefs.colorMode==='theme'} palette={prefs.palettePreset}
           onChange={value=>onPartChange('source',value)}/>
-        <PartEditor kind="method" config={prefs.methodConfig} disabled={!running} palette={prefs.palettePreset}
+        <PartEditor kind="method" config={prefs.methodConfig} disabled={!running} colorsDisabled={prefs.colorMode==='theme'} palette={prefs.palettePreset}
           onChange={value=>onPartChange('method',value)}/>
       </div>
     </Disclosure>
@@ -377,13 +408,13 @@ export function BadgeDesigner({values,setValue,running,onLiveChange,liveDirty=fa
     const path=change.path;
     const simple:Record<string,string>={
       enabled:'ui.enabled',position:'ui.position',layoutVariant:'ui.layouts',palettePreset:'ui.colors',
-      textSize:'ui.textSize',iconSize:'ui.iconSize',
+      textSize:'ui.textSize',iconSize:'ui.iconSize',colorMode:'ui.colorMode',colorSaturation:'ui.colorSaturation',colorBrightness:'ui.colorBrightness',
     };
     if(simple[path])return t(simple[path]);
     const fragments=path.split('.');
     const type=fragments[0]==='sourceConfig' ? t('ui.source') : fragments[0]==='methodConfig' ? t('ui.method') : '';
     if(!type)return path;
-    const category=fragments[1]==='icons'?t('ui.icon'):
+    const category=fragments[1]==='layoutVariant'?t('ui.layouts'):fragments[1]==='icons'?t('ui.icon'):
       fragments[1]==='labels'?t('ui.text'):
       fragments[1]==='colors'?t('ui.color'):t(PART_FLAG_KEYS[fragments[1]!]??'ui.enabled');
     return `${type} · ${category}${fragments[2]?` · ${t(`ui.values.${fragments[2]}`)}`:''}`;
@@ -391,10 +422,11 @@ export function BadgeDesigner({values,setValue,running,onLiveChange,liveDirty=fa
   const formatChangeValue=(path:string,value:string)=>{
     if(value==='on')return t('ui.changeOn');
     if(value==='off')return t('ui.changeOff');
-    if(path==='layoutVariant')return t(`ui.layout.${value}`);
+    if(path==='layoutVariant'||path.endsWith('.layoutVariant'))return value==='-'?'-':t(`ui.layout.${value}`);
     if(path==='palettePreset')return t(`ui.palettes.${value}`);
+    if(path==='colorMode')return t(`ui.colorModes.${value}`);
     if(path==='position')return t(`ui.positions.${value}`);
-    if(path==='textSize'||path==='iconSize')return `${value}%`;
+    if(path==='textSize'||path==='iconSize'||path==='colorSaturation'||path==='colorBrightness')return `${value}%`;
     return value||'-';
   };
   // Consolidate multi-key operations so Reset/Joined selection redraw all hosts once.
@@ -413,7 +445,8 @@ export function BadgeDesigner({values,setValue,running,onLiveChange,liveDirty=fa
   const resetAll=()=>putMany([
     ['sourceConfig',serializePart(defaultsFor('source'),'source')],
     ['methodConfig',serializePart(defaultsFor('method'),'method')],
-    ['palettePreset','catppuccin'], ['layoutVariant','bare'],
+    ['palettePreset','catppuccin'], ['layoutVariant','outline'],
+    ['colorMode','theme'], ['colorSaturation',100], ['colorBrightness',100],
     ['textSize',100], ['iconSize',100],
     ['position','after'],
   ]);
@@ -431,9 +464,6 @@ export function BadgeDesigner({values,setValue,running,onLiveChange,liveDirty=fa
     <AppearanceSettingsSections prefs={prefs} running={running} onChange={putMany}
       onPartChange={(kind,value)=>updatePart(kind,value)}/>
     <div className="ha-footer">
-      <span className="ha-footer-hint" title={t('ui.hint')} tabIndex={0} aria-label={t('ui.hint')}>
-        <span className="ha-footer-info" aria-hidden="true">ⓘ</span>{t('ui.hintShort')}
-      </span>
       <div className="ha-footer-actions">
         <div className="ha-unsaved-wrapper">
           <span className="ha-save-indicator" role="status" aria-live="polite"
@@ -464,76 +494,6 @@ export function BadgeDesigner({values,setValue,running,onLiveChange,liveDirty=fa
   </div>;
 }
 
-/** SettingsComponentProps exposes only effective values, not where they come from,
- * so inherited values are never presented as local. Null asks the native form to
- * clear a field; persistence still requires the Termix Save action.
- */
-function HostInheritanceControls({effective,myDefaults,values,running,onClear}: {
-  effective:DisplayPreferences;myDefaults:DisplayPreferences;
-  values:Record<string,unknown>;running:boolean;
-  onClear:(keys:readonly HostGroupKey[])=>void;
-}) {
-  const {t}=useTranslation();
-  const [confirmAll,setConfirmAll]=useState(false);
-  const [expanded,setExpanded]=useState(false);
-  const effectiveFields=inheritanceSummary(values);
-  const dialogId=useId();
-  const dialogRef=useRef<HTMLDivElement>(null);
-  // Without host-list styling only the part texts can differ, so only they are listed.
-  const groupKeys=HOST_GROUP_KEYS.filter(key=>HOST_LIST_STYLING||key!=='compositionOverride');
-  const partSummary=(config:PartAppearance)=>[HOST_LIST_STYLING&&config.showIcon?t('ui.icon'):null,config.showLabel?t('ui.text'):null].filter(Boolean).join(' + ') || t('ui.hiddenPart');
-  const summaries:Record<HostGroupKey,string>={
-    compositionOverride:`${t(`ui.layout.${effective.layoutVariant}`)} · ${t(`ui.palettes.${effective.palettePreset}`)} · ${effective.textSize}% / ${effective.iconSize}%`,
-    sourceOverride:partSummary(effective.sourceConfig),
-    methodOverride:partSummary(effective.methodConfig),
-  };
-  return <section className="ha-inherit-panel">
-    <div className="ha-inherit-heading"><strong>{t('ui.inheritHeading')}</strong>
-      <button type="button" className="ha-small-button ha-inherit-all" disabled={!running} onClick={()=>setConfirmAll(true)}>{t('ui.inheritResetAll')}</button>
-    </div>
-    <p className="ha-inherit-note">{t('ui.inheritLimit')}</p>
-    <div className="ha-inherit-groups">{groupKeys.map(key=><div key={key} className="ha-inherit-group">
-      <span className="ha-inherit-group-label">{t(GROUP_LABEL_KEYS[key])}</span>
-      <span className="ha-inherit-group-value" title={t('ui.inheritEffectiveInfo')}>{summaries[key]}</span>
-      <button type="button" className="ha-small-button ha-inherit-single" disabled={!running} onClick={()=>onClear([key])}
-        title={t('ui.inheritSingleHint')}>{t('ui.inheritSingle')}</button>
-    </div>)}</div>
-    {HOST_LIST_STYLING&&<button type="button" className="ha-inherit-info-toggle" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
-      {t('ui.inheritCompare')} <span aria-hidden="true">{expanded?'▴':'▾'}</span>
-    </button>}
-    {HOST_LIST_STYLING&&expanded&&<div className="ha-inherit-comparison">
-      <span>{t('ui.inheritMyDefaults')}:</span>
-      <strong>{t(`ui.layout.${myDefaults.layoutVariant}`)} · {t(`ui.palettes.${myDefaults.palettePreset}`)} · {myDefaults.textSize}% / {myDefaults.iconSize}%</strong>
-      <small>{t('ui.inheritParentUnknown')}</small>
-    </div>}
-    {confirmAll&&<div className="ha-dialog-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setConfirmAll(false)}}>
-      <div ref={dialogRef} className="ha-dialog ha-inherit-dialog" role="dialog" aria-modal="true" aria-labelledby={dialogId}
-        onKeyDown={event=>{
-          if(event.key==='Escape'){event.preventDefault();setConfirmAll(false);return;}
-          if(event.key==='Tab'){
-            const buttons=dialogRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
-            if(!buttons?.length)return;
-            const first=buttons[0]!,last=buttons[buttons.length-1]!;
-            if(event.shiftKey&&document.activeElement===first){last.focus();event.preventDefault();}
-            else if(!event.shiftKey&&document.activeElement===last){first.focus();event.preventDefault();}
-          }
-        }}>
-        <strong id={dialogId}>{t('ui.inheritConfirmTitle')}</strong>
-        <p className="ha-inherit-note">{t('ui.inheritConfirmDescription')}</p>
-        <ul>{effectiveFields.filter(({key})=>groupKeys.includes(key)).map(({key,present})=><li key={key}>
-          <strong>{t(GROUP_LABEL_KEYS[key])}</strong>: {summaries[key]}
-          <span className="ha-inherit-current"> · {present?t('ui.inheritEffective'):t('ui.inheritUnset')}</span>
-        </li>)}</ul>
-        <p className="ha-inherit-note">{t('ui.inheritAfterSave')}</p>
-        <div className="ha-inherit-actions">
-          <button type="button" className="ha-small-button" autoFocus onClick={()=>setConfirmAll(false)}>{t('ui.inheritCancel')}</button>
-          <button type="button" className="ha-reset-button ha-inherit-confirm" onClick={()=>{onClear(groupKeys);setConfirmAll(false)}}>{t('ui.inheritConfirm')}</button>
-        </div>
-      </div>
-    </div>}
-  </section>;
-}
-
 /** Editor for host, folder, user-default and server-default scopes. Termix passes the
  * already-inherited fields in `values`. Real host badges change only after Save,
  * because the form does not expose which host or folder is being edited.
@@ -560,11 +520,6 @@ export function CompositionHostOverride({values,setValue,running}:SettingsCompon
     pending.current={...pending.current,[key]:serializePart(value,kind)};
     setValue(key,pending.current[key]);
   };
-  const clearGroups=(keys:readonly HostGroupKey[])=>{
-    pending.current=clearHostGroups(pending.current,keys);
-    // Null clears the field instead of storing {} or an empty string.
-    for(const key of keys)setValue(key,null);
-  };
   return <div className="ha-host-editor ha-editor" data-ha-editor-scope="host-defaultable">
     <div className="ha-titlebar"><strong>{t('ui.title')}</strong>
       <label className="ha-inline-check">
@@ -574,8 +529,6 @@ export function CompositionHostOverride({values,setValue,running}:SettingsCompon
         <span>{t('ui.enabled')}</span>
       </label>
     </div>
-    <HostInheritanceControls effective={prefs} myDefaults={base} values={values} running={running} onClear={clearGroups}/>
     <AppearanceSettingsSections prefs={prefs} running={running} onChange={apply} onPartChange={changePart}/>
-    <p className="ha-host-save-note" title={t('ui.hint')}>{t('ui.hostSaveNote')}</p>
   </div>;
 }

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0
+
+### Changed
+
+- Customize Source and Method independently with icons, labels and unframed, outlined or filled styles.
+- Choose standard Termix colors or a palette, with optional category colors, saturation and brightness adjustments.
+- Preview badge appearance while adjusting settings.
+- Restore and save badge inheritance with one click beside Save in the host editor; host-list badges update immediately.
+- Shared non-SSH host authentication is marked uncertain when the recipient's credential is unavailable.
+- Requires Termix 26.11.3 or newer.
+
 ## 1.1.0
 
 ### Changed

@@ -10,7 +10,7 @@ test('saved vs temporary draft reports old and new values for every visible sett
  const saved=normalizePreferences({});
  const draft=normalizePreferences({layoutVariant:'joined-flat',palettePreset:'forest',textSize:105,iconSize:115,enabled:false});
  const changes=diffAppearance(saved,draft);
- assert.deepEqual(kv(changes,'layoutVariant'),{path:'layoutVariant',before:'bare',after:'joined-flat'});
+ assert.deepEqual(kv(changes,'layoutVariant'),{path:'layoutVariant',before:'outline',after:'joined-flat'});
  assert.deepEqual(kv(changes,'palettePreset'),{path:'palettePreset',before:'catppuccin',after:'forest'});
  assert.deepEqual(kv(changes,'textSize'),{path:'textSize',before:'100',after:'105'});
  assert.deepEqual(kv(changes,'iconSize'),{path:'iconSize',before:'100',after:'115'});

@@ -1,7 +1,7 @@
 {
   "id": "host-auth-badges",
   "name": "Host Auth Badges",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Compact configurable authentication source and method badges for the host list.",
   "author": {
     "name": "Reydan46",
@@ -13,18 +13,20 @@
   "features": [
     "See the authentication source and method of SSH, RDP and other hosts at a glance",
     "Customize icons, text labels and colors separately for every category",
-    "Choose from 12 single-line layouts and 18 color palettes",
+    "Choose from three native badge styles and 18 color palettes",
     "Search more than 100 built-in icons without storing or accessing secrets",
     "Use Termix native host, folder and user settings with inherited defaults",
     "Read-only badges with viewport-aware store subscriptions"
   ],
   "env": [],
   "engine": {
-    "termix": ">=26.11.2",
+    "termix": ">=26.11.3",
     "api": "^2.0.0"
   },
   "capabilities": [
-    "ui:surface"
+    "ui:surface",
+    "network:serve",
+    "hosts:read"
   ],
   "contributes": {
     "settings": {
@@ -99,7 +101,7 @@
         {
           "key": "layoutVariant",
           "type": "string",
-          "default": "bare",
+          "default": "outline",
           "hidden": true,
           "labelKey": "settings.layoutVariant.label"
         },
@@ -109,6 +111,44 @@
           "default": "catppuccin",
           "hidden": true,
           "labelKey": "settings.palettePreset.label"
+        },
+        {
+          "key": "colorMode",
+          "type": "select",
+          "labelKey": "settings.colorMode.label",
+          "descriptionKey": "settings.colorMode.description",
+          "default": "theme",
+          "hidden": true,
+          "options": [
+            {
+              "value": "custom",
+              "labelKey": "ui.colorModes.custom"
+            },
+            {
+              "value": "theme",
+              "labelKey": "ui.colorModes.theme"
+            }
+          ]
+        },
+        {
+          "key": "colorSaturation",
+          "type": "number",
+          "labelKey": "settings.colorSaturation.label",
+          "descriptionKey": "settings.colorSaturation.description",
+          "default": 100,
+          "min": 0,
+          "max": 100,
+          "hidden": true
+        },
+        {
+          "key": "colorBrightness",
+          "type": "number",
+          "labelKey": "settings.colorBrightness.label",
+          "descriptionKey": "settings.colorBrightness.description",
+          "default": 100,
+          "min": 0,
+          "max": 200,
+          "hidden": true
         }
       ],
       "host": {

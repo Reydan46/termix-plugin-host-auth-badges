@@ -8,7 +8,7 @@ import {normalizePreferences, resolveForHost} from '../src/frontend/preferences.
 test('all supported layout IDs are distinct; Unframed is first',()=>{
  assert.equal(LAYOUT_VARIANTS.length,12);assert.equal(LAYOUT_VARIANTS[0],'bare');
  assert.equal(new Set(LAYOUT_VARIANTS).size,LAYOUT_VARIANTS.length);
- assert.equal(normalizedLayout('unsupported'),'bare');
+ assert.equal(normalizedLayout('unsupported'),'outline');
 });
 test('18 palettes cover every SOURCE/METHOD category',()=>{
  assert.equal(PALETTE_PRESETS.length,18);
@@ -28,8 +28,8 @@ test('changing palette changes all non-overridden colors, custom overrides are r
 test('Source text-only, Method icon+text and Catppuccin at 100% are defaults',()=>{
  const d=normalizePreferences({});
  assert.equal(d.sourceConfig.showIcon,false);assert.equal(d.sourceConfig.showLabel,true);
- assert.equal(d.methodConfig.showIcon,true);assert.equal(d.methodConfig.showLabel,true);
- assert.equal(d.layoutVariant,'bare');assert.equal(d.palettePreset,'catppuccin');
+ assert.equal(d.methodConfig.showIcon,false);assert.equal(d.methodConfig.showLabel,true);
+ assert.equal(d.layoutVariant,'outline');assert.equal(d.palettePreset,'catppuccin');
  assert.equal(d.textSize,100);assert.equal(d.iconSize,100);
 });
 test('icons are sparse overrides, reset icon restores the category-specific default',()=>{
@@ -84,7 +84,7 @@ test('parsing rejects untrusted icons, styles, invalid colors and unsafe labels'
 });
 test('unrecognized or oversized config input falls back safely',()=>{
  const p=normalizePreferences({layoutVariant:'unsupported',palettePreset:'unsupported',iconSize:'big',textSize:9999,unknownField:1});
- assert.equal(p.layoutVariant,'bare');assert.equal(p.palettePreset,'catppuccin');
+ assert.equal(p.layoutVariant,'outline');assert.equal(p.palettePreset,'catppuccin');
  assert.equal(p.iconSize,100);assert.equal(p.textSize,220);
  assert.ok(!Object.hasOwn(p,'unknownField'));
  assert.deepEqual(readPart('{'.repeat(17000),'source'),defaultsFor('source'));

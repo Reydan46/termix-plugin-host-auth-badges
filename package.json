@@ -1,7 +1,7 @@
 {
   "name": "termix-plugin-host-auth-badges",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Termix plugin that shows compact authentication source and method badges in the host list.",
   "keywords": [
     "termix",
@@ -31,7 +31,7 @@
     "test:sdk": "termix-plugin test"
   },
   "devDependencies": {
-    "@termix-ssh/plugin-sdk": "^2.10.1",
+    "@termix-ssh/plugin-sdk": "^2.11.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.2.0",
@@ -44,10 +44,15 @@
     "vitest": "^4.1.11"
   },
   "peerDependencies": {
-    "@termix-ssh/plugin-sdk": "^2.10.1",
+    "@termix-ssh/plugin-sdk": "^2.11.0",
     "react": "^19.2.8"
   },
   "engines": {
     "node": ">=22.12.0"
+  },
+  "overrides": {
+    "@deadendjs/swagger-jsdoc": {
+      "glob": "^14.0.6"
+    }
   }
 }

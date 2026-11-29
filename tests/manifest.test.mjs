@@ -4,10 +4,10 @@ const root=resolve(import.meta.dirname,'..');
 const load=x=>JSON.parse(readFileSync(resolve(root,x),'utf8'));
 const manifest=load('manifest.json'),pkg=load('package.json'),en=load('locales/en.json'),ru=load('locales/translated/ru_RU.json');
 const lookup=(o,key)=>key.split('.').reduce((value,name)=>value?.[name],o);
-const userKeys=['designer','enabled','position','textSize','iconSize','sourceConfig','methodConfig','layoutVariant','palettePreset'];
+const userKeys=['designer','enabled','position','textSize','iconSize','sourceConfig','methodConfig','layoutVariant','palettePreset','colorMode','colorSaturation','colorBrightness'];
 test('version and minimal permissions/capabilities agree',()=>{
- assert.equal(manifest.version,'1.1.0');assert.equal(manifest.version,pkg.version);
- assert.deepEqual(manifest.capabilities,['ui:surface']);assert.deepEqual(manifest.env,[]);
+ assert.equal(manifest.version,'1.2.0');assert.equal(manifest.version,pkg.version);
+ assert.deepEqual(manifest.capabilities,['ui:surface','network:serve','hosts:read']);assert.deepEqual(manifest.env,[]);
 });
 test('manifest declares exactly the user settings the UI uses',()=>{
  assert.deepEqual(manifest.contributes.settings.user.map(x=>x.key),userKeys);

@@ -1,14 +1,22 @@
 /** Safe visual presets and short labels; no host secrets. */
 import type { PartKind, PartAppearance } from './appearance.ts';
 
-/** Supported layouts; first choice is the default. */
+/** Supported layouts, including legacy saved IDs. */
 export const LAYOUT_VARIANTS = [
   'bare', 'separate', 'joined', 'joined-flat', 'unified', 'outline', 'pill',
   'duotone', 'flow', 'emblem', 'tagged', 'focus',
 ] as const;
 export type LayoutVariant = (typeof LAYOUT_VARIANTS)[number];
+/** The shell supports three styles; keep all saved layout IDs compatible. */
+export const HOST_LIST_LAYOUTS = ['bare', 'outline', 'pill'] as const;
+export type HostListLayout = (typeof HOST_LIST_LAYOUTS)[number];
+export function hostListLayout(layout:LayoutVariant,colorMode:'custom'|'theme'='custom'):HostListLayout {
+  if(layout==='bare')return 'bare';
+  if(colorMode==='theme'||['outline','joined','joined-flat','separate','unified'].includes(layout))return 'outline';
+  return 'pill';
+}
 export function normalizedLayout(value:unknown):LayoutVariant {
-  return LAYOUT_VARIANTS.includes(value as LayoutVariant)?value as LayoutVariant:'bare';
+  return LAYOUT_VARIANTS.includes(value as LayoutVariant)?value as LayoutVariant:'outline';
 }
 
 export const PALETTE_PRESETS = [
@@ -110,6 +118,24 @@ export function effectiveColor(palette:PalettePreset,kind:PartKind,key:string,ov
   if(palette==='monochrome')return paletteColor(palette,kind,key);
   return typeof override==='string'&&/^#[0-9a-f]{6}$/i.test(override)?override.toLowerCase():paletteColor(palette,kind,key);
 }
+/** Reduce RGB saturation toward a Rec. 709 luminance gray without adding alpha. */
+export function withColorSaturation(color:string,saturation:number):string {
+  const amount=Number.isFinite(saturation)?Math.max(0,Math.min(100,saturation))/100:1;
+  if(amount===1)return color;
+  const rgb=[1,3,5].map(index=>parseInt(color.slice(index,index+2),16));
+  const gray=rgb[0]!*0.2126+rgb[1]!*0.7152+rgb[2]!*0.0722;
+  return '#'+rgb.map(channel=>Math.round(gray+(channel-gray)*amount).toString(16).padStart(2,'0')).join('');
+}
+/** Darken toward black below 100%, or brighten toward white above it, without alpha. */
+export function withColorBrightness(color:string,brightness:number):string {
+  const amount=Number.isFinite(brightness)?Math.max(0,Math.min(200,brightness))/100:1;
+  if(amount===1)return color;
+  return '#'+[1,3,5].map(index=>{
+    const channel=parseInt(color.slice(index,index+2),16);
+    const adjusted=amount<=1?channel*amount:channel+(255-channel)*(amount-1);
+    return Math.round(adjusted).toString(16).padStart(2,'0');
+  }).join('');
+}
 export function editableLabel(config:PartAppearance,kind:PartKind,key:string):string {
   return config.labels[key]??SHORT_LABELS[kind][key]??'?';
 }
@@ -129,7 +155,6 @@ export function withDefaultLabels(config:PartAppearance,kind:PartKind,key?:strin
   return {...config,labels,showLabel:true};
 }
 
-/** Termix 26.11.2 draws a host row badge from plain data (text and a tone), so icons, colors,
- * layouts and sizes cannot reach the host list. Their controls stay hidden until a Termix
- * release can draw them; set this to true then. */
-export const HOST_LIST_STYLING=false;
+/** Termix 26.11.3 draws icons and colors, but still owns badge size and position. */
+export const HOST_LIST_STYLING=true;
+export const HOST_LIST_GEOMETRY=false;

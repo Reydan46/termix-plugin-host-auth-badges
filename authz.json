@@ -1,0 +1,14 @@
+{
+  "routes": {
+    "GET /plugin-api/host-auth-badges/hosts/:hostId/appearance": {
+      "access": "user",
+      "resource": { "kind": "host", "min": "view" }
+    },
+    "POST /plugin-api/host-auth-badges/hosts/:hostId/inherit": {
+      "access": "user",
+      "resource": { "kind": "host", "min": "edit" },
+      "body": { "keys": ["compositionOverride", "sourceOverride", "methodOverride"] },
+      "destructive": true
+    }
+  }
+}

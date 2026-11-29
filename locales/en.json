@@ -47,6 +47,18 @@
         "label": "Method appearance override",
         "description": "Stored method appearance; edited in the unified Host Auth Badges panel."
       }
+    },
+    "colorMode": {
+      "label": "Badge colors",
+      "description": "Use standard Termix colors or a palette and per-category colors."
+    },
+    "colorSaturation": {
+      "label": "Color saturation (%)",
+      "description": "Reduce the saturation of custom colors. This does not change fill opacity."
+    },
+    "colorBrightness": {
+      "label": "Color brightness (%)",
+      "description": "Darken or lighten palette colors. 100% keeps the original brightness."
     }
   },
   "method": {
@@ -87,7 +99,7 @@
       "joined": "Joined",
       "bare": "Unframed",
       "outline": "Outline",
-      "pill": "Pills",
+      "pill": "Filled",
       "duotone": "DuoTone",
       "flow": "Flow",
       "emblem": "Emblem",
@@ -142,14 +154,13 @@
     "label": "Label",
     "color": "Color",
     "resetAppearance": "Reset appearance",
-    "hint": "Termix Save applies the changes. Folder and host settings continue to inherit normally.",
     "monoHint": "Monochrome ignores custom colors. Switch to another palette to edit accents.",
     "colors": "Palette",
     "text": "text",
     "icon": "icon",
     "textSize": "Text size",
     "iconSize": "Icon size",
-    "intro": "See how login is configured without opening each host. Badges do not test the connection or reveal secrets.",
+    "intro": "See how login is configured without opening each host.",
     "advancedTitle": "Customize Source and Method",
     "hiddenPart": "hidden",
     "unsavedTitle": "Unsaved changes",
@@ -157,29 +168,11 @@
     "changeOn": "On",
     "changeOff": "Off",
     "moreChanges": "More changes",
-    "hintShort": "Save with Termix",
-    "hostSaveNote": "Host and folder changes apply to real hosts after Termix Save.",
     "resetIcon": "Reset icon",
     "resetColor": "Reset color",
-    "inheritHeading": "Inheritance / overrides",
-    "inheritResetAll": "Reset all overrides",
-    "inheritLimit": "Effective values shown below. Termix does not expose whether they were set here or inherited from a parent.",
-    "inheritEffectiveInfo": "Effective value; exact origin is not provided to plugins.",
-    "inheritComposition": "Layout & palette",
-    "inheritSource": "SOURCE",
-    "inheritMethod": "METHOD",
-    "inheritSingle": "Inherit",
-    "inheritSingleHint": "Request that Termix clears this value at the current level. Save in Termix to apply.",
-    "inheritCompare": "Compare with my user preferences",
-    "inheritMyDefaults": "My user preferences",
-    "inheritParentUnknown": "A parent folder or server may supply different values; this is only your personal baseline, not a guarantee of the resulting inheritance.",
-    "inheritConfirmTitle": "Clear all appearance overrides?",
-    "inheritConfirmDescription": "The following effective appearance groups may include inherited values. This requests that the current level stops overriding them. No SSH connection settings or credentials are changed.",
-    "inheritAfterSave": "Press the normal Termix Save button. The final inherited values are recalculated by Termix and may differ from your user preferences.",
-    "inheritCancel": "Cancel",
-    "inheritConfirm": "Clear all",
-    "inheritEffective": "effective value",
-    "inheritUnset": "no value visible",
+    "inheritAction": "Restore badge inheritance",
+    "inheritError": "Could not restore all badge settings. Some may already have changed. Close and reopen the host editor before saving. You can retry the reset.",
+    "inheritSuccess": "Badge inheritance is restored and saved. Close and reopen the host editor before saving further changes.",
     "methodOnlyWarning": "Current appearance hides SOURCE and METHOD text, leaving only a method icon. Use Customize Source and Method or Reset appearance to restore the labels.",
     "iconGroups": {
       "identity": "Identity",
@@ -189,6 +182,19 @@
       "devices": "Devices",
       "development": "Development",
       "status": "Status & others"
-    }
+    },
+    "nativeLimits": "Termix controls badge size, position and theme-adjusted colors. The preview uses the same renderer as host rows; older layouts use the nearest supported style.",
+    "colorMode": "Badge colors",
+    "colorModes": {
+      "theme": "Termix colors",
+      "custom": "Palette"
+    },
+    "colorSaturation": "Color saturation",
+    "nativeColorHelp": "Saturation changes color intensity; brightness darkens or lightens palette colors. These do not control fill opacity. Termix colors use separate standard text and border colors with a transparent background. Palette mode ties text, border and background to one color; badge height is fixed by Termix.",
+    "colorBrightness": "Color brightness",
+    "colorAdjustments": "Additional color correction",
+    "originalColors": "Original colors",
+    "resetColorAdjustments": "Reset color correction",
+    "filledUnavailable": "Filled requires palette colors. Termix colors use the standard outline."
   }
 }

@@ -1,56 +1,62 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {HOST_GROUP_KEYS,hostFieldPresence,clearHostGroups,inheritanceSummary} from '../src/frontend/inheritance.ts';
 import {normalizePreferences,resolveForHost,isMethodIconOnly} from '../src/frontend/preferences.ts';
 import {classifyHost} from '../src/frontend/classify.ts';
+import {canInheritAppearance,createSavedAppearanceStore,HOST_GROUP_KEYS} from '../src/frontend/inheritance.ts';
 
-const read=f=>readFileSync(new URL(`../${f}`,import.meta.url),'utf8');
-
-test('inheritance clearing is field-specific and never mutates other host settings',()=>{
- const first={compositionOverride:'{"palettePreset":"forest"}',sourceOverride:'{"showIcon":true}',methodOverride:'{"showLabel":false}',otherPlugin:'keep'};
- const cleared=clearHostGroups(first,['sourceOverride']);
- assert.equal(cleared.sourceOverride,null);
- assert.equal(cleared.compositionOverride,first.compositionOverride);
- assert.equal(cleared.methodOverride,first.methodOverride);
- assert.equal(cleared.otherPlugin,'keep');
- assert.equal(first.sourceOverride,'{"showIcon":true}');
-});
-test('reset-all clears exactly the 3 own host defaults fields',()=>{
- const first={compositionOverride:'some',sourceOverride:'some',methodOverride:'some',unrelated:'preserve'};
- const next=clearHostGroups(first);
+test('inheritance is available only for saved, owned hosts',()=>{
+ assert.equal(canInheritAppearance({id:'42'}),true);
+ for(const extra of [{id:'0'},{id:'invalid'},{isShared:true},{sharedCopy:true},{quickConnectLogin:{}}])
+  assert.equal(canInheritAppearance({id:'42',...extra}),false);
  assert.deepEqual(HOST_GROUP_KEYS,['compositionOverride','sourceOverride','methodOverride']);
- for(const key of HOST_GROUP_KEYS)assert.equal(next[key],null);
- assert.equal(next.unrelated,'preserve');
 });
-test('effective values cannot be mistaken for local override provenance',()=>{
- const effective={compositionOverride:'{"layoutVariant":"joined"}',sourceOverride:'',methodOverride:null};
- assert.deepEqual(inheritanceSummary(effective),[
-   {key:'compositionOverride',present:true},
-   {key:'sourceOverride',present:false},
-   {key:'methodOverride',present:false}
- ]);
- assert.equal(hostFieldPresence(effective,'compositionOverride'),'effective');
- // Source metadata offers no `isLocallyOverridden`, parent path or scope identity.
- assert.doesNotMatch(read('src/frontend/designer.tsx'),/hostId=\{(?:values|props)/);
+
+test('confirmed inheritance updates only its account and host and ignores unrelated response fields',()=>{
+ const store=createSavedAppearanceStore(),before={sourceOverride:'old'},after={sourceOverride:'parent',unrelated:'ignored'};
+ store.set('alice','42',before,after);
+ const snapshot=store.get('alice','42');
+ assert.equal(store.resolve(snapshot,before).sourceOverride,'parent');
+ assert.deepEqual(Object.keys(snapshot.values),HOST_GROUP_KEYS);
+ assert.equal(store.get('bob','42'),undefined);assert.equal(store.get('alice','43'),undefined);
+ assert.deepEqual(before,{sourceOverride:'old'});
 });
-test('after clearing all groups the plugin-side fallback is user preferences',()=>{
+
+test('fresh core host values take over and retire the saved reset snapshot',()=>{
+ const store=createSavedAppearanceStore(),before={sourceOverride:'old'},after={sourceOverride:'parent'};
+ store.set('alice','42',before,after);const snapshot=store.get('alice','42');
+ assert.strictEqual(store.resolve(snapshot,before),snapshot.values);
+ const fresh={sourceOverride:'new folder default'};
+ assert.strictEqual(store.resolve(snapshot,fresh),fresh);
+ store.reconcile('alice','42',fresh,snapshot);
+ assert.equal(store.get('alice','42'),undefined);
+});
+
+test('an old row effect cannot retire a newer reset and unchanged hosts retain stable snapshots',()=>{
+ const store=createSavedAppearanceStore();
+ store.set('alice','42',{sourceOverride:'old'},{sourceOverride:'first'});
+ const old=store.get('alice','42');
+ store.set('alice','43',{}, {methodOverride:'other'});const other=store.get('alice','43');
+ store.set('alice','42',{sourceOverride:'old'},{sourceOverride:'second'});
+ store.reconcile('alice','42',{sourceOverride:'first'},old);
+ assert.equal(store.get('alice','42').values.sourceOverride,'second');
+ assert.strictEqual(store.get('alice','43'),other);
+ store.clear('42');assert.equal(store.get('alice','42'),undefined);assert.strictEqual(store.get('alice','43'),other);
+ store.clear();assert.equal(store.get('alice','43'),undefined);
+});
+
+test('a reset with no visual changes needs no snapshot',()=>{
+ const store=createSavedAppearanceStore();
+ store.set('alice','42',undefined,{});assert.equal(store.get('alice','42'),undefined);
+ store.set('alice','42',{sourceOverride:'same'},{sourceOverride:'same'});assert.equal(store.get('alice','42'),undefined);
+});
+
+test('without host override fields the plugin-side effective values fall back to user preferences',()=>{
  const prefs=normalizePreferences({layoutVariant:'flow',palettePreset:'dracula'});
- const overridden={compositionOverride:'{"layoutVariant":"pill"}',sourceOverride:'{"showIcon":true}',methodOverride:'{"showLabel":false}'};
- const cleared=clearHostGroups(overridden);
+ const cleared={};
  const effective=resolveForHost(prefs,cleared);
  assert.equal(effective.layoutVariant,'flow');
  assert.equal(effective.palettePreset,'dracula');
  assert.strictEqual(effective,prefs);
-});
-test('reset all is guarded by an explicit confirmation dialog and never calls Save itself',()=>{
- const designer=read('src/frontend/designer.tsx');
- assert.match(designer,/setConfirmAll\(true\)/);
- assert.match(designer,/role="dialog" aria-modal="true"/);
- assert.match(designer,/dialogRef/);
- assert.match(designer,/onClear\(groupKeys\)/);
- assert.match(designer,/for\(const key of keys\)setValue\(key,null\)/);
- assert.doesNotMatch(designer,/useSettings\('host'/);
 });
 test('source/method truth is determined by current host, not cached auth from a sibling',()=>{
  const creds=new Map([['1',{authType:'password'}],['2',{authType:'key'}]]);
@@ -63,14 +69,6 @@ test('source/method truth is determined by current host, not cached auth from a 
  host.authType='none';
  assert.equal(classifyHost(host,creds).method,'none');
 });
-test('reset UI localization covers both languages',()=>{
- const en=JSON.parse(read('locales/en.json'));
- const ru=JSON.parse(read('locales/translated/ru_RU.json'));
- for(const key of ['inheritHeading','inheritResetAll','inheritLimit','inheritComposition','inheritSource','inheritMethod','inheritSingle','inheritConfirm','inheritCancel','inheritParentUnknown']){
-  assert.ok(en.ui[key]&&ru.ui[key],key);
- }
-});
-
 test('method-icon-only configuration is detected, not overwritten',()=>{
  const prefs=normalizePreferences({sourceConfig:JSON.stringify({showLabel:false}),methodConfig:JSON.stringify({showIcon:true,showLabel:false})});
  assert.equal(isMethodIconOnly(prefs),true);
