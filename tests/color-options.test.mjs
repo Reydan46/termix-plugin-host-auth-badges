@@ -59,7 +59,7 @@ test('all palette and custom accents obey saturation while theme mode uses nativ
   assert.equal(values[0].tone,'default');assert.equal(values[1].tone,'muted');
   for(const value of values){assert.equal(Object.hasOwn(value,'color'),false);assert.ok(value.icon);assert.equal(value.tooltip,'details');}
  }
- const iconOnly={...prefs,colorMode:'theme',sourceConfig:{...prefs.sourceConfig,showLabel:false}};
+ const iconOnly={...prefs,layoutVariant:'bare',colorMode:'theme',sourceConfig:{...prefs.sourceConfig,showLabel:false}};
  const value=listBadgeValues(info,iconOnly,'details')[0];
  assert.equal(value.variant,'icon');assert.equal(value.label,'HOST');assert.equal(value.tone,'default');
 });

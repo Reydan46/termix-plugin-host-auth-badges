@@ -64,16 +64,19 @@ describe('native host badge data',()=>{
     expect(labels[1]?.parentElement?.style.backgroundColor).toContain('#abcdef');
   });
 
-  it('keeps blank-label icon-only parts visible and accessible through the shell parser',async()=>{
+  it.each(['bare','outline','pill'])('keeps icon-only parts visible with the selected %s style through the shell parser',async(layoutVariant)=>{
     const runtime=await start();
     const element=runtime.renderHostItems('badge',host({
+      compositionOverride:JSON.stringify({layoutVariant,colorMode:'custom'}),
       sourceOverride:JSON.stringify({enabled:false}),
       methodOverride:JSON.stringify({showIcon:true,showLabel:false,labels:{key:''}}),
     }));
     await waitFor(()=>expect(element.querySelectorAll('[data-data-badge]')).toHaveLength(1));
     const label=element.querySelector('[data-data-badge]');
-    expect(label?.textContent).toBe('KEY');
-    expect(label?.classList.contains('sr-only')).toBe(true);
+    expect(label?.textContent).toBe(layoutVariant==='bare'?'KEY':' ');
+    expect(label?.classList.contains('sr-only')).toBe(layoutVariant==='bare');
+    expect(label?.parentElement?.classList.contains('border')).toBe(layoutVariant!=='bare');
+    if(layoutVariant==='pill')expect(label?.parentElement?.style.backgroundColor).toContain('85%');
     expect(label?.parentElement?.title).toContain('SSH key');
     expect(element.querySelector('svg.lucide-key-round')).not.toBeNull();
   });

@@ -2,6 +2,8 @@
 
 Defaults: **Outline**, **Termix colors**, and **Method: text only**. Saved choices are preserved.
 
+Icon-only parts keep the selected Outline or Filled style; a space replaces the hidden text. Bare icons remain unframed.
+
 **English** · [Русский](README.ru.md)
 
 Shows two short, configurable badges beside each host in the [Termix](https://github.com/Termix-SSH/Termix) host list. It works for SSH hosts and for hosts that use another protocol, such as RDP.

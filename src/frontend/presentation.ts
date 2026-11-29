@@ -36,10 +36,11 @@ export function listBadgeValues(info:AuthInfo,prefs:DisplayPreferences,tooltip:s
       ?{tone:kind==='source'?'default' as const:'muted' as const}
       :{color:withColorBrightness(withColorSaturation(effectiveColor(prefs.palettePreset,kind,part.value,part.color),prefs.colorSaturation),prefs.colorBrightness)};
     const common={...(icon?{icon}:{}),...coloring,tooltip};
-    // Empty text is rejected by the shell. An icon badge needs a nonempty label
-    // even when the user intentionally hides or clears the visible text.
+    // The shell rejects an empty label but accepts a space, preserving the frame
+    // when the user hides the text. Bare icons keep a meaningful hidden label.
     if(!part.text&&icon){
-      out.push({shape:'badge',label:SHORT_LABELS[kind][part.value]??'?',variant:'icon',...common});
+      out.push({shape:'badge',label:layout==='bare'?(SHORT_LABELS[kind][part.value]??'?'):' ',
+        variant:layout==='bare'?'icon':layout==='outline'?'outline':'filled',...common});
     }else if(part.text){
       out.push(layout==='bare'
         ?{shape:'text',text:part.text,...common}
