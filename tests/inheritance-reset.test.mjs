@@ -2,16 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizePreferences,resolveForHost,isMethodIconOnly} from '../src/frontend/preferences.ts';
 import {classifyHost} from '../src/frontend/classify.ts';
-import {createInheritanceController,HOST_GROUP_KEYS} from '../src/frontend/inheritance.ts';
+import {canInheritAppearance,HOST_GROUP_KEYS} from '../src/frontend/inheritance.ts';
 
-test('inheritance controller stores only host identity',()=>{
- const controller=createInheritanceController(),changes=[];
- const unsubscribe=controller.subscribe(()=>changes.push(controller.get()));
- controller.open({id:'42',name:'host',username:'private',pluginSettings:{'host-auth-badges':{
-  sourceOverride:'source',methodOverride:'method',compositionOverride:'composition',unrelated:'ignored'},other:{secret:'ignored'}}});
- assert.deepEqual(controller.get(),{id:'42',name:'host'});
+test('inheritance is available only for saved, owned hosts',()=>{
+ assert.equal(canInheritAppearance({id:'42'}),true);
+ for(const extra of [{id:'0'},{id:'invalid'},{isShared:true},{sharedCopy:true},{quickConnectLogin:{}}])
+  assert.equal(canInheritAppearance({id:'42',...extra}),false);
  assert.deepEqual(HOST_GROUP_KEYS,['compositionOverride','sourceOverride','methodOverride']);
- controller.close();unsubscribe();assert.equal(controller.get(),null);assert.equal(changes.length,2);
 });
 
 test('without host override fields the plugin-side effective values fall back to user preferences',()=>{

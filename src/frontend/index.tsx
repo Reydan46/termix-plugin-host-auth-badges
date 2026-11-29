@@ -1,29 +1,35 @@
 import { useEffect, useSyncExternalStore } from "react";
 import {
-  listCredentials, useCurrentUser, useSettings, useSshAuthTypes, useTranslation,
-  type DataResult, type PluginHostRecord, type SettingsComponentProps, type TermixApp,
+  listCredentials, notifyHostsChanged, useCurrentUser, useSettings, useSshAuthTypes, useToast, useTranslation,
+  type DataResult, type PluginHostRecord, type SettingsComponentProps, type TermixApp, type ToastApi,
 } from "@termix-ssh/plugin-sdk/frontend";
 import { classifyHost, type CredentialIndex } from "./classify";
 import { createCredentialStore } from "./store";
 import { createPreferenceStore, normalizePreferences, resolveForHost } from "./preferences";
 import { listBadgeValues } from "./presentation";
 import { BadgeDesigner, CompositionHostOverride } from "./designer";
-import { canInheritAppearance, createInheritanceController } from "./inheritance";
-import { InheritanceDialogLayer } from "./inheritDialog";
+import { canInheritAppearance, HOST_GROUP_KEYS } from "./inheritance";
 import "./badge.css";
 
 const CREDENTIAL_REFRESH_MS = 120_000;
 const EMPTY_CREDENTIALS: CredentialIndex = new Map();
 export function activate(app: TermixApp): void {
-  const inheritance=createInheritanceController();
-  app.onDispose(()=>inheritance.close());
+  let inheritanceSession:{userId:string;toast:ToastApi}|null=null;
+  const inheritancePending=new Set<string>();
+  app.onDispose(()=>{inheritanceSession=null;});
   const credentials = createCredentialStore(listCredentials);
   const preferences = createPreferenceStore();
   function MetadataSync() {
     const { values, loaded } = useSettings("user");
     const currentUser = useCurrentUser();
+    const toast=useToast();
     const userId = currentUser?.userId ?? "";
     const key = loaded ? JSON.stringify(values) : "";
+    useEffect(()=>{
+      const session={userId,toast};
+      inheritanceSession=session;
+      return ()=>{if(inheritanceSession===session)inheritanceSession=null;};
+    },[userId,toast]);
     useEffect(() => { preferences.setSaved(normalizePreferences(loaded ? values : {})); }, [loaded, key, userId]);
     useEffect(() => {
       preferences.clearDraft(); // Never carry unsaved appearance to a different account.
@@ -78,8 +84,20 @@ export function activate(app: TermixApp): void {
   app.registerSettingsComponent("auth-badge-designer", LiveBadgeDesigner);
   app.registerSettingsComponent("auth-badge-composition-override", CompositionHostOverride);
   const inheritAction='host-auth-badges.inherit-appearance';
-  app.registerAction(inheritAction,(host:PluginHostRecord)=>{
-    if(canInheritAppearance(host))inheritance.open(host);
+  app.registerAction(inheritAction,async(host:PluginHostRecord)=>{
+    const session=inheritanceSession;
+    if(!session?.userId||!canInheritAppearance(host))return;
+    const requestKey=`${session.userId}:${host.id}`;
+    if(inheritancePending.has(requestKey))return;
+    inheritancePending.add(requestKey);
+    try {
+      await app.api.post(`/hosts/${Number(host.id)}/inherit`,{keys:[...HOST_GROUP_KEYS]});
+      if(inheritanceSession!==session)return;
+      notifyHostsChanged();
+      session.toast.success(app.t('ui.inheritSuccess'));
+    } catch {
+      if(inheritanceSession===session){notifyHostsChanged();session.toast.error(app.t('ui.inheritError'));}
+    } finally {inheritancePending.delete(requestKey);}
   },{private:true});
   app.registerHostEditorToolbarItem({
     id:'inherit-appearance',when:canInheritAppearance,
@@ -87,15 +105,6 @@ export function activate(app: TermixApp): void {
       const {t}=useTranslation();
       return {shape:'badge',label:t('ui.inheritAction'),icon:'RotateCcw',variant:'outline',actionId:inheritAction};
     },
-  });
-  function InheritanceOverlay(){
-    return <InheritanceDialogLayer controller={inheritance} reset={async(hostId,keys)=>{
-      const result=await app.api.post<{values:Record<string,unknown>}>(`/hosts/${hostId}/inherit`,{keys});
-      return result.data.values;
-    }}/>;
-  }
-  app.registerSlotContribution('shell.overlay',{
-    actionId:'host-auth-badges.inheritance',titleKey:'ui.inheritAction',kind:'component',component:InheritanceOverlay,
   });
   app.registerSlotContribution("shell.overlay", {
     actionId: "host-auth-badges.metadata-sync", titleKey: "plugin.name",

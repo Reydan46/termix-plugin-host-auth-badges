@@ -7,7 +7,7 @@
 - Customize Source and Method independently with icons, labels and unframed, outlined or filled styles.
 - Choose standard Termix colors or a palette, with optional category colors, saturation and brightness adjustments.
 - Preview badge appearance while adjusting settings.
-- Restore inherited appearance for selected groups beside Save in the host editor, with confirmation.
+- Restore and save badge inheritance with one click beside Save in the host editor.
 - Shared non-SSH host authentication is marked uncertain when the recipient's credential is unavailable.
 - Requires Termix 26.11.3 or newer.
 

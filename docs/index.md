@@ -5,7 +5,7 @@ Most code is in `src/frontend/`. `src/backend/index.ts` provides the authenticat
 - `classify.ts`: turns the host record Termix gives the plugin into SOURCE and METHOD. It handles SSH hosts, hosts whose SSH is off (RDP and similar, through `protocolAuth`), shared hosts and Quick Connect. It reads only the credential type, never secrets.
 - `store.ts`: one shared, account-bound cache of credential types.
 - `index.tsx`: registers the host badge and the settings editors.
-- `inheritance.ts`, `inheritDialog.tsx`: host editor footer action and background-frame confirmation dialog. Only selected native appearance groups are reset; no parent values are inferred from editor values.
+- `inheritance.ts`, `index.tsx`: host editor footer action restores all three native appearance groups in one click. Requests are deduplicated per host/account; no parent values are inferred from editor values. Completion messages belong to the account that started the request.
 - `preferences.ts`, `appearance.ts`, `design.ts`: settings, per-value icon/label/color and layouts/palettes, with Host, folder, user and server inheritance.
 - `icons.ts`: the only catalog of the 104 icons.
 - `designer.tsx`, `preview.tsx`, `view.tsx`, `presentation.ts`, `badgeSizing.ts`: editor and preview, with native host-row presentation data. Size and position settings are retained for compatibility but cannot affect the native row.

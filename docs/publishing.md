@@ -31,7 +31,7 @@ Unit tests cannot validate all SDK semantics. Before a release, check in a real 
 - Palette swatches against real host badges, and all Layouts in desktop and web.
 - Different Source and Method layouts, icon-only badges and their tooltips, and matching sizes in settings preview and host rows. Termix's fixed icon/text gap can leave an icon-only framed badge slightly off-center; a Lucide icon cannot be embedded in the plain-text label.
 - Host → Folder → User → Server inheritance, and that Save applies the changes.
-- In a saved host's editor footer choose Restore badge inheritance. Cancel must not write; confirm each group independently and together, then reopen the host editor. The reset applies immediately, without Save. Save pending edits before resetting. Check folder, parent folder, user and server fallbacks; check denial for another user and shared view/connect callers. Parent values and native override state must not be guessed from effective settings.
+- In a saved host's editor footer click Restore badge inheritance. All three badge groups must persist immediately in one action, without a selector or Save. Repeated clicks while pending must not duplicate requests. Save other pending edits before resetting and reopen the editor afterwards: the SDK cannot refresh the editor's local form. Check folder, parent folder, user and server fallbacks; check denial for another user and shared view/connect callers. Parent values and native override state must not be guessed from effective settings.
 - Host Icons enabled, a shared host with two accounts, and the list scrolled far outside the viewport.
 - `Monochrome` in the dark Termix theme, Catppuccin factory and Reset defaults, and `PASS` versus `KEY` in each colored palette.
 

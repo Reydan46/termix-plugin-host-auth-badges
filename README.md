@@ -35,7 +35,7 @@ User settings: `enabled`, `position`, `textSize`, `iconSize`, `sourceConfig`, `m
 
 Hosts and folders can override the look with three fields: `compositionOverride` (layout, palette, color mode, saturation, brightness, sizes, position, enabled), `sourceOverride` and `methodOverride`. The order is Host, folder, parent folders, user, server, plugin defaults. Changes on a host or folder reach the real host list after Save.
 
-To remove a host's appearance overrides, use **Restore badge inheritance** in the host editor's bottom toolbar beside Cancel and Save, select the groups and confirm. Save pending host edits first: the reset applies immediately to the saved host. Reopen the editor afterwards. The button is available for saved hosts; the SDK does not expose whether their settings are overridden or inherited. Parent values are resolved by Termix; the dialog does not preview them. Shared hosts, shared copies and Quick Connect do not offer this action.
+To remove a host's appearance overrides, use **Restore badge inheritance** in the host editor's bottom toolbar beside Cancel and Save. One click restores all three badge groups and saves the reset immediately; it does not save other pending host edits. Close and reopen the editor afterwards, before saving further changes: the current SDK cannot refresh its form, and saving the old form may restore its overrides. The button is available for saved hosts; the SDK does not expose whether their settings are overridden or inherited. Termix resolves parent values. Shared hosts, shared copies and Quick Connect do not offer this action.
 
 ## How a badge is decided
 
