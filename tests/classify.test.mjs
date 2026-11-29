@@ -66,6 +66,18 @@ test("shared host with SSH off prefers recipient credential; none is host/none",
   const none = classifyHost(h({ enableSsh: false, protocolAuth: { rdp: { authType: "none" } } }), credentialMap);
   assert.deepEqual([none.source, none.method], ["host", "none"]);
 });
+test("shared protocol owner metadata is uncertain without an exposed recipient credential", () => {
+  for (const authType of ['direct','none','credential']) {
+    const result=classifyHost(h({connectionType:'rdp',enableSsh:false,isShared:true,
+      protocolAuth:{rdp:{authType,credentialId:1}},authOverrides:{rdp:{ownerAuthShared:true}}}),credentialMap);
+    assert.equal(result.uncertain,true,authType);
+  }
+  const recipient=classifyHost(h({connectionType:'rdp',enableSsh:false,isShared:true,
+    protocolAuth:{rdp:{authType:'direct'}},authOverrides:{rdp:{credentialId:1,ownerAuthShared:true}}}),credentialMap);
+  assert.equal(recipient.method,'key');
+  assert.equal(recipient.uncertain,false);
+});
+
 test("foreign credential ids are never looked up locally", () => {
   // id 1 exists locally; it must not be applied to another server's / owner's credential
   for (const extra of [{ sharedCopy: true }, { isShared: true }]) {

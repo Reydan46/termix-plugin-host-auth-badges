@@ -1,27 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {HOST_GROUP_KEYS,hostFieldPresence,clearHostGroups,inheritanceSummary} from '../src/frontend/inheritance.ts';
+import {HOST_GROUP_KEYS,hostFieldPresence,inheritanceSummary,hostGroupFullKey,canResetHostGroup,resetHostGroups} from '../src/frontend/inheritance.ts';
 import {normalizePreferences,resolveForHost,isMethodIconOnly} from '../src/frontend/preferences.ts';
 import {classifyHost} from '../src/frontend/classify.ts';
 
 const read=f=>readFileSync(new URL(`../${f}`,import.meta.url),'utf8');
 
-test('inheritance clearing is field-specific and never mutates other host settings',()=>{
- const first={compositionOverride:'{"palettePreset":"forest"}',sourceOverride:'{"showIcon":true}',methodOverride:'{"showLabel":false}',otherPlugin:'keep'};
- const cleared=clearHostGroups(first,['sourceOverride']);
- assert.equal(cleared.sourceOverride,null);
- assert.equal(cleared.compositionOverride,first.compositionOverride);
- assert.equal(cleared.methodOverride,first.methodOverride);
- assert.equal(cleared.otherPlugin,'keep');
- assert.equal(first.sourceOverride,'{"showIcon":true}');
-});
-test('reset-all clears exactly the 3 own host defaults fields',()=>{
- const first={compositionOverride:'some',sourceOverride:'some',methodOverride:'some',unrelated:'preserve'};
- const next=clearHostGroups(first);
+test('native reset uses namespaced keys and reset-all calls all three available own fields',()=>{
+ const calls=[];
+ const context={isAvailable:key=>key!=='host-auth-badges.sourceOverride',isOwn:()=>true,reset:key=>calls.push(key)};
  assert.deepEqual(HOST_GROUP_KEYS,['compositionOverride','sourceOverride','methodOverride']);
- for(const key of HOST_GROUP_KEYS)assert.equal(next[key],null);
- assert.equal(next.unrelated,'preserve');
+ assert.equal(hostGroupFullKey('sourceOverride'),'host-auth-badges.sourceOverride');
+ assert.equal(canResetHostGroup(context,'compositionOverride'),true);
+ assert.equal(canResetHostGroup(context,'sourceOverride'),false);
+ assert.equal(resetHostGroups(context,HOST_GROUP_KEYS),2);
+ assert.deepEqual(calls,['host-auth-badges.compositionOverride','host-auth-badges.methodOverride']);
+ assert.equal(resetHostGroups(null,HOST_GROUP_KEYS),0);
 });
 test('effective values cannot be mistaken for local override provenance',()=>{
  const effective={compositionOverride:'{"layoutVariant":"joined"}',sourceOverride:'',methodOverride:null};
@@ -34,10 +29,9 @@ test('effective values cannot be mistaken for local override provenance',()=>{
  // Source metadata offers no `isLocallyOverridden`, parent path or scope identity.
  assert.doesNotMatch(read('src/frontend/designer.tsx'),/hostId=\{(?:values|props)/);
 });
-test('after clearing all groups the plugin-side fallback is user preferences',()=>{
+test('without host override fields the plugin-side effective values fall back to user preferences',()=>{
  const prefs=normalizePreferences({layoutVariant:'flow',palettePreset:'dracula'});
- const overridden={compositionOverride:'{"layoutVariant":"pill"}',sourceOverride:'{"showIcon":true}',methodOverride:'{"showLabel":false}'};
- const cleared=clearHostGroups(overridden);
+ const cleared={};
  const effective=resolveForHost(prefs,cleared);
  assert.equal(effective.layoutVariant,'flow');
  assert.equal(effective.palettePreset,'dracula');
@@ -48,8 +42,9 @@ test('reset all is guarded by an explicit confirmation dialog and never calls Sa
  assert.match(designer,/setConfirmAll\(true\)/);
  assert.match(designer,/role="dialog" aria-modal="true"/);
  assert.match(designer,/dialogRef/);
- assert.match(designer,/onClear\(groupKeys\)/);
- assert.match(designer,/for\(const key of keys\)setValue\(key,null\)/);
+ assert.match(designer,/onClear\(groupKeys\.filter\(canClear\)\)/);
+ assert.match(designer,/resetHostGroups\(defaults,keys\)/);
+ assert.match(designer,/disabled=\{!running\|\|!canClear\(key\)\}/);
  assert.doesNotMatch(designer,/useSettings\('host'/);
 });
 test('source/method truth is determined by current host, not cached auth from a sibling',()=>{
@@ -66,7 +61,7 @@ test('source/method truth is determined by current host, not cached auth from a 
 test('reset UI localization covers both languages',()=>{
  const en=JSON.parse(read('locales/en.json'));
  const ru=JSON.parse(read('locales/translated/ru_RU.json'));
- for(const key of ['inheritHeading','inheritResetAll','inheritLimit','inheritComposition','inheritSource','inheritMethod','inheritSingle','inheritConfirm','inheritCancel','inheritParentUnknown']){
+ for(const key of ['inheritHeading','inheritResetAll','inheritLimit','inheritComposition','inheritSource','inheritMethod','inheritSingle','inheritConfirm','inheritCancel','inheritParentUnknown','inheritUnavailable']){
   assert.ok(en.ui[key]&&ru.ui[key],key);
  }
 });

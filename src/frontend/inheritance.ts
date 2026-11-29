@@ -1,11 +1,29 @@
-/** Native form-field clearing, not a second inheritance engine.
- * The SettingsComponentProps API gives only effective values and setValue,
- * without host/folder identity, provenance or a dedicated inherit action.
- * Passing null requests removal of the current form-level value. Native Save
- * remains responsible for persistence and recomputation at parent levels.
- */
+/** Host-default keys are namespaced by the stable plugin id. */
 export const HOST_GROUP_KEYS = ['compositionOverride', 'sourceOverride', 'methodOverride'] as const;
 export type HostGroupKey = (typeof HOST_GROUP_KEYS)[number];
+export const hostGroupFullKey = (key:HostGroupKey):string=>`host-auth-badges.${key}`;
+export interface HostDefaultsReset {
+  isAvailable:(fullKey:string)=>boolean;
+  isOwn:(fullKey:string)=>boolean;
+  reset:(fullKey:string)=>void;
+}
+export function canResetHostGroup(context:HostDefaultsReset|null,key:HostGroupKey):boolean {
+  const fullKey=hostGroupFullKey(key);
+  return !!context?.isAvailable(fullKey)&&context.isOwn(fullKey);
+}
+/** Invoke each native reset callback synchronously in one UI event. */
+export function resetHostGroups(context:HostDefaultsReset|null,keys:readonly HostGroupKey[]):number {
+  if(!context)return 0;
+  let resetCount=0;
+  for(const key of keys){
+    const fullKey=hostGroupFullKey(key);
+    if(context.isAvailable(fullKey)&&context.isOwn(fullKey)){
+      context.reset(fullKey);
+      resetCount++;
+    }
+  }
+  return resetCount;
+}
 export const GROUP_LABEL_KEYS: Readonly<Record<HostGroupKey,string>> = {
   compositionOverride:'ui.inheritComposition',
   sourceOverride:'ui.inheritSource',
@@ -17,12 +35,6 @@ export const GROUP_LABEL_KEYS: Readonly<Record<HostGroupKey,string>> = {
 export function hostFieldPresence(values: Record<string,unknown>, key: HostGroupKey):'empty'|'effective' {
   const value=values[key];
   return value===null || value===undefined || value===''?'empty':'effective';
-}
-/** Build one immutable pending form-state update for one or all groups. */
-export function clearHostGroups(values:Record<string,unknown>,keys:readonly HostGroupKey[]=HOST_GROUP_KEYS):Record<string,unknown> {
-  const next={...values};
-  for(const key of keys)next[key]=null;
-  return next;
 }
 export function inheritanceSummary(values:Record<string,unknown>):{key:HostGroupKey;present:boolean}[] {
   return HOST_GROUP_KEYS.map(key=>({key,present:hostFieldPresence(values,key)==='effective'}));

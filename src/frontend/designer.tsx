@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useSettings, useTranslation, type SettingsComponentProps } from '@termix-ssh/plugin-sdk/frontend';
+import { HostDefaultsContext } from '@termix-ssh/plugin-sdk/ui';
 import {
   defaultsFor, iconFor, isIconModified, parseRecord, isColorModified, resetIcon, resetColor, METHOD_VALUES, serializePart, SOURCE_VALUES,
   type PartAppearance, type PartKind,
@@ -15,7 +16,7 @@ import { ICON_GROUPS, searchIcons, type IconDefinition, type IconName } from './
 import { mergeDraftValues, normalizePreferences, resolveForHost, isMethodIconOnly, type DisplayPreferences } from './preferences';
 import { INITIAL_WHEEL_STATE, wheelPixels, stepSelection, stepRange } from './wheel';
 import { diffAppearance, type AppearanceChange } from './changes';
-import {HOST_GROUP_KEYS, GROUP_LABEL_KEYS, inheritanceSummary, clearHostGroups, type HostGroupKey} from './inheritance';
+import {HOST_GROUP_KEYS, GROUP_LABEL_KEYS, inheritanceSummary, canResetHostGroup, resetHostGroups, type HostGroupKey} from './inheritance';
 
 const PART_FIELDS={source:'sourceConfig',method:'methodConfig'} as const;
 const HOST_FIELDS={source:'sourceOverride',method:'methodOverride'} as const;
@@ -498,14 +499,14 @@ export function BadgeDesigner({values,setValue,running,onLiveChange,liveDirty=fa
   </div>;
 }
 
-/** SettingsComponentProps exposes only effective values, not where they come from,
- * so inherited values are never presented as local. Null asks the native form to
- * clear a field; persistence still requires the Termix Save action.
+/** SettingsComponentProps exposes effective values; Termix's defaults context
+ * separately provides provenance and the native reset callback.
  */
-function HostInheritanceControls({effective,myDefaults,values,running,onClear}: {
+function HostInheritanceControls({effective,myDefaults,values,running,onClear,canClear}: {
   effective:DisplayPreferences;myDefaults:DisplayPreferences;
   values:Record<string,unknown>;running:boolean;
   onClear:(keys:readonly HostGroupKey[])=>void;
+  canClear:(key:HostGroupKey)=>boolean;
 }) {
   const {t}=useTranslation();
   const [confirmAll,setConfirmAll]=useState(false);
@@ -530,14 +531,14 @@ function HostInheritanceControls({effective,myDefaults,values,running,onClear}: 
   };
   return <section className="ha-inherit-panel">
     <div className="ha-inherit-heading"><strong>{t('ui.inheritHeading')}</strong>
-      <button type="button" className="ha-small-button ha-inherit-all" disabled={!running} onClick={()=>setConfirmAll(true)}>{t('ui.inheritResetAll')}</button>
+      <button type="button" className="ha-small-button ha-inherit-all" disabled={!running||!groupKeys.some(canClear)} onClick={()=>setConfirmAll(true)}>{t('ui.inheritResetAll')}</button>
     </div>
     <p className="ha-inherit-note">{t('ui.inheritLimit')}</p>
     <div className="ha-inherit-groups">{groupKeys.map(key=><div key={key} className="ha-inherit-group">
       <span className="ha-inherit-group-label">{t(GROUP_LABEL_KEYS[key])}</span>
       <span className="ha-inherit-group-value" title={t('ui.inheritEffectiveInfo')}>{summaries[key]}</span>
-      <button type="button" className="ha-small-button ha-inherit-single" disabled={!running} onClick={()=>onClear([key])}
-        title={t('ui.inheritSingleHint')}>{t('ui.inheritSingle')}</button>
+      <button type="button" className="ha-small-button ha-inherit-single" disabled={!running||!canClear(key)} onClick={()=>onClear([key])}
+        title={t(canClear(key)?'ui.inheritSingleHint':'ui.inheritUnavailable')}>{t('ui.inheritSingle')}</button>
     </div>)}</div>
     {HOST_LIST_STYLING&&<button type="button" className="ha-inherit-info-toggle" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
       {t('ui.inheritCompare')} <span aria-hidden="true">{expanded?'▴':'▾'}</span>
@@ -568,7 +569,7 @@ function HostInheritanceControls({effective,myDefaults,values,running,onClear}: 
         <p className="ha-inherit-note">{t('ui.inheritAfterSave')}</p>
         <div className="ha-inherit-actions">
           <button type="button" className="ha-small-button" autoFocus onClick={()=>setConfirmAll(false)}>{t('ui.inheritCancel')}</button>
-          <button type="button" className="ha-reset-button ha-inherit-confirm" onClick={()=>{onClear(groupKeys);setConfirmAll(false)}}>{t('ui.inheritConfirm')}</button>
+          <button type="button" className="ha-reset-button ha-inherit-confirm" disabled={!running||!groupKeys.some(canClear)} onClick={()=>{onClear(groupKeys.filter(canClear));setConfirmAll(false)}}>{t('ui.inheritConfirm')}</button>
         </div>
       </div>
     </div>}
@@ -581,6 +582,7 @@ function HostInheritanceControls({effective,myDefaults,values,running,onClear}: 
  */
 export function CompositionHostOverride({values,setValue,running}:SettingsComponentProps){
   const {t}=useTranslation();
+  const defaults=useContext(HostDefaultsContext);
   const {values:userSettings}=useSettings('user');
   const base=normalizePreferences(userSettings||{});
   // The preview resolves all three host fields together so it matches the real badge.
@@ -602,10 +604,10 @@ export function CompositionHostOverride({values,setValue,running}:SettingsCompon
     setValue(key,pending.current[key]);
   };
   const clearGroups=(keys:readonly HostGroupKey[])=>{
-    pending.current=clearHostGroups(pending.current,keys);
-    // Null clears the field instead of storing {} or an empty string.
-    for(const key of keys)setValue(key,null);
+    if(!running)return;
+    resetHostGroups(defaults,keys);
   };
+  const canClear=(key:HostGroupKey)=>canResetHostGroup(defaults,key);
   return <div className="ha-host-editor ha-editor" data-ha-editor-scope="host-defaultable">
     <div className="ha-titlebar"><strong>{t('ui.title')}</strong>
       <label className="ha-inline-check">
@@ -615,7 +617,7 @@ export function CompositionHostOverride({values,setValue,running}:SettingsCompon
         <span>{t('ui.enabled')}</span>
       </label>
     </div>
-    <HostInheritanceControls effective={prefs} myDefaults={base} values={values} running={running} onClear={clearGroups}/>
+    <HostInheritanceControls effective={prefs} myDefaults={base} values={values} running={running} onClear={clearGroups} canClear={canClear}/>
     <AppearanceSettingsSections prefs={prefs} running={running} onChange={apply} onPartChange={changePart}/>
     <p className="ha-host-save-note" title={t('ui.hint')}>{t('ui.hostSaveNote')}</p>
   </div>;

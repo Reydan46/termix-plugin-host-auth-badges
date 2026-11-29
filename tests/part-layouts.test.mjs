@@ -5,6 +5,7 @@ import {LAYOUT_VARIANTS,hostListLayout} from '../src/frontend/design.ts';
 import {normalizePreferences,resolveForHost} from '../src/frontend/preferences.ts';
 import {listBadgeValues} from '../src/frontend/presentation.ts';
 import {diffAppearance} from '../src/frontend/changes.ts';
+import {HOST_GROUP_KEYS} from '../src/frontend/inheritance.ts';
 
 const info={source:'host',method:'key',uncertain:false,reason:'host-auth-type'};
 
@@ -55,22 +56,20 @@ test('icon-only parts preserve independent frames and theme mode maps filled to 
  assert.equal(prefs.methodConfig.layoutVariant,'pill');
 });
 
-test('part layouts inherit through server, user, parent folder, folder and host overrides',()=>{
+test('part layouts remain grouped in the native composition, source and method fields',()=>{
  const server=normalizePreferences({layoutVariant:'joined',sourceConfig:JSON.stringify({layoutVariant:'pill'}),methodConfig:JSON.stringify({layoutVariant:'outline'})});
- const user=resolveForHost(server,{methodOverride:JSON.stringify({layoutVariant:'bare'})});
- const parentFolder=resolveForHost(user,{sourceOverride:JSON.stringify({labels:{host:'PARENT'}})});
- const folder=resolveForHost(parentFolder,{sourceOverride:JSON.stringify({layoutVariant:'outline'})});
- const host=resolveForHost(folder,{methodOverride:JSON.stringify({layoutVariant:'pill'})});
- assert.equal(server.sourceConfig.layoutVariant,'pill');assert.equal(server.methodConfig.layoutVariant,'outline');
- assert.equal(user.sourceConfig.layoutVariant,'pill');assert.equal(user.methodConfig.layoutVariant,'bare');
- assert.equal(parentFolder.sourceConfig.layoutVariant,'pill');assert.equal(parentFolder.sourceConfig.labels.host,'PARENT');
- assert.equal(folder.sourceConfig.layoutVariant,'outline');assert.equal(folder.methodConfig.layoutVariant,'bare');
- assert.equal(host.sourceConfig.layoutVariant,'outline');assert.equal(host.methodConfig.layoutVariant,'pill');
- assert.equal(host.sourceConfig.labels.host,'PARENT');assert.equal(host.layoutVariant,'joined');
- const changedShared=resolveForHost(host,{compositionOverride:JSON.stringify({layoutVariant:'bare'})});
- assert.equal(changedShared.sourceConfig.layoutVariant,'outline');assert.equal(changedShared.methodConfig.layoutVariant,'pill');
- assert.strictEqual(resolveForHost(host,{}),host);
- assert.equal(resolveForHost(host,{sourceOverride:JSON.stringify({layoutVariant:'invalid'})}).sourceConfig.layoutVariant,'outline');
+ const effective=resolveForHost(server,{
+  compositionOverride:JSON.stringify({layoutVariant:'bare',palettePreset:'forest'}),
+  sourceOverride:JSON.stringify({layoutVariant:'outline',labels:{host:'LOCAL'}}),
+  methodOverride:JSON.stringify({layoutVariant:'pill',showLabel:false}),
+ });
+ assert.equal(server.layoutVariant,'joined');assert.equal(server.sourceConfig.layoutVariant,'pill');assert.equal(server.methodConfig.layoutVariant,'outline');
+ assert.equal(effective.layoutVariant,'bare');assert.equal(effective.palettePreset,'forest');
+ assert.equal(effective.sourceConfig.layoutVariant,'outline');assert.equal(effective.sourceConfig.labels.host,'LOCAL');
+ assert.equal(effective.methodConfig.layoutVariant,'pill');assert.equal(effective.methodConfig.showLabel,false);
+ assert.strictEqual(resolveForHost(effective,{}),effective);
+ // Host inheritance reset targets these three atomic native fields, not nested properties.
+ assert.deepEqual(HOST_GROUP_KEYS,['compositionOverride','sourceOverride','methodOverride']);
 });
 
 test('part layout changes are reported independently in unsaved appearance differences',()=>{

@@ -39,7 +39,7 @@ Hosts and folders can override the look with three fields: `compositionOverride`
 
 - Normal SSH hosts use the host's own login type, or the saved credential it points to, including one inherited from a folder or user default.
 - If SSH is off, the login of the host's main protocol (RDP and similar) is used.
-- On shared hosts the plugin shows only what the owner exposes. Unknown parts are shown as `?`.
+- On shared hosts the plugin uses exposed authentication metadata and the recipient's explicit credential when available. Unknown parts are shown as `?`. For shared RDP/VNC hosts, owner-derived methods carry an uncertainty notice because Termix does not expose the recipient's folder credential for these protocols.
 - Credential names, passwords and keys are never kept, only the credential type.
 
 ## Limits

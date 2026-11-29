@@ -31,7 +31,7 @@ Unit tests cannot validate all SDK semantics. Before a release, check in a real 
 - Palette swatches against real host badges, and all Layouts in desktop and web.
 - Different Source and Method layouts, icon-only badges and their tooltips, and matching sizes in settings preview and host rows. Termix's fixed icon/text gap can leave an icon-only framed badge slightly off-center; a Lucide icon cannot be embedded in the plain-text label.
 - Host → Folder → User → Server inheritance, and that Save applies the changes.
-- That clearing each override with `setValue(field, null)` restores inheritance. The public custom settings SDK does not document this as a native inherit action, so it must be confirmed, not assumed.
+- In Termix 26.11.3, use the public `HostDefaultsContext.reset(fullKey)` API for each available, locally owned override. Verify single-group and reset-all behavior across Host → Folder → User → Server, then Save and reopen.
 - Host Icons enabled, a shared host with two accounts, and the list scrolled far outside the viewport.
 - `Monochrome` in the dark Termix theme, Catppuccin factory and Reset defaults, and `PASS` versus `KEY` in each colored palette.
 

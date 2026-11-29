@@ -27,8 +27,8 @@ Use a test Termix instance.
 
 ## Resetting overrides
 
-The host and folder editor can ask Termix to clear a field with `setValue(field, null)`. The public SDK does not promise that this restores inheritance, so check it in your Termix version. If it does not work, use the native Termix reset controls.
+The host and folder editor calls Termix's public `HostDefaultsContext.reset(fullKey)` callback for each available field owned at the current level. Fields without a native reset action are disabled. The normal Termix Save action persists the changes.
 
 1. In a folder set a layout, palette, SOURCE and METHOD. Override all three groups in a child folder and a host, then Save.
-2. Click Inherit for one group and Save. Only that group should follow the nearest folder.
-3. Click **Reset all overrides**, confirm and Save. All three groups should follow the nearest folder.
+2. Click **Inherit** for one available group and Save. Only that group should follow the nearest parent value.
+3. Click **Reset all overrides**, confirm and Save. Every available, locally owned group should follow the nearest parent value.

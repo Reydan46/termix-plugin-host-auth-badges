@@ -20,6 +20,8 @@
 - Requires Termix 26.11.3 or newer. Existing setting keys, icons and all 12 saved layout IDs remain compatible; older layouts render using the nearest native style.
 - Filled is unavailable in Termix colors mode; saved filled layouts display as Outline until palette colors are selected again.
 - Size and position controls remain hidden because Termix owns them. Palette colors are adjusted by Termix for the active theme; text, border and background cannot be colored independently.
+- Host and folder inheritance actions now call Termix's native reset API for available local overrides; unavailable fields cannot be reset from the plugin.
+- Shared non-SSH host authentication based only on owner metadata is marked uncertain unless Termix exposes the recipient's credential.
 
 ## 1.1.0
 

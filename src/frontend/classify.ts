@@ -138,10 +138,14 @@ export function classifyHost(
   providers?: readonly SshAuthTypeInfo[],
 ): AuthInfo {
   const info = classifyHostInner(host, credentials, providers);
+  // Termix can apply a recipient's folder credential to non-SSH protocols,
+  // but only exposes folderCredentialId for SSH. Owner metadata alone cannot
+  // establish the recipient's actual protocol login.
+  if (host.isShared && info.reason.startsWith("protocol-")) return { ...info, uncertain: true };
   // A shared host without SSH override metadata: the owner's login may not be
   // what the recipient connects with, so never present it as certain.
   const noOverride = host.isShared && !host.authOverrides?.ssh && info.reason !== "non-ssh-host"
-    && !info.reason.startsWith("protocol-") && info.reason !== "quick-connect";
+    && !info.reason.startsWith("protocol-") && info.reason !== "shared-recipient-credential" && info.reason !== "quick-connect";
   return noOverride && !info.uncertain ? { ...info, uncertain: true } : info;
 }
 

@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, waitFor, fireEvent, within, render } from '@testing-library/react';
 import { createElement } from 'react';
+import { HostDefaultsContext } from '@termix-ssh/plugin-sdk/ui';
 import { NativeBadgePreview } from '../../src/frontend/nativePreview';
 import { normalizePreferences } from '../../src/frontend/preferences';
 import { renderWithApp, type RenderedPluginApp } from '@termix-ssh/plugin-sdk/testing';
 import manifest from '../../manifest.json';
 import locales from '../../locales/en.json';
 import * as plugin from '../../src/frontend';
+import { CompositionHostOverride } from '../../src/frontend/designer';
 
 // Isolate metadata loading; registrations, data validation and drawing use the SDK host.
 vi.mock('@termix-ssh/plugin-sdk/frontend', async importOriginal=>{
@@ -72,8 +74,39 @@ describe('native host badge data',()=>{
     setValue.mockClear();
     if(component==='auth-badge-composition-override'){
       fireEvent.click(element.querySelectorAll('.ha-inherit-single')[1]!);
-      expect(setValue.mock.calls).toEqual([[sourceKey,null]]);
+      expect(element.querySelectorAll('.ha-inherit-single')[1]?.hasAttribute('disabled')).toBe(true);
+      expect(setValue).not.toHaveBeenCalled();
     }
+  });
+
+  it('uses the native defaults context for single and reset-all actions, and disables reset without it',async()=>{
+    const reset=vi.fn();
+    const value={mode:'host' as const,isOwn:()=>true,source:()=>undefined,
+      isAvailable:()=>true,reset};
+    app=await renderWithApp({activate(sdk){
+      plugin.activate(sdk);
+      sdk.registerSettingsComponent('native-reset-test',props=>
+        createElement(HostDefaultsContext.Provider,{value},createElement(CompositionHostOverride,props)));
+    }},{manifest:manifest as never,locales});
+    const runtime=app;
+    const noContext=runtime.renderSettingsComponent('auth-badge-composition-override',{
+      values:{},setValue:vi.fn(),running:true,
+    });
+    expect(noContext.querySelectorAll('.ha-inherit-single:disabled')).toHaveLength(3);
+    expect(noContext.querySelector('.ha-inherit-all')?.hasAttribute('disabled')).toBe(true);
+
+    const setValue=vi.fn();
+    const mounted=runtime.renderSettingsComponent('native-reset-test',{values:{},setValue,running:true});
+    fireEvent.click(mounted.querySelectorAll('.ha-inherit-single')[1]!);
+    expect(reset.mock.calls).toEqual([['host-auth-badges.sourceOverride']]);
+    fireEvent.click(mounted.querySelector('.ha-inherit-all')!);
+    fireEvent.click(mounted.querySelector('.ha-inherit-confirm')!);
+    expect(reset.mock.calls.slice(1)).toEqual([
+      ['host-auth-badges.compositionOverride'],
+      ['host-auth-badges.sourceOverride'],
+      ['host-auth-badges.methodOverride'],
+    ]);
+    expect(setValue).not.toHaveBeenCalled();
   });
 
   it('draws different Source and Method styles in host rows and settings preview',async()=>{
