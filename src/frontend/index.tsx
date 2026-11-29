@@ -8,7 +8,7 @@ import { createCredentialStore } from "./store";
 import { createPreferenceStore, normalizePreferences, resolveForHost } from "./preferences";
 import { listBadgeValues } from "./presentation";
 import { BadgeDesigner, CompositionHostOverride } from "./designer";
-import { canInheritAppearance, HOST_GROUP_KEYS } from "./inheritance";
+import { canInheritAppearance, createSavedAppearanceStore, HOST_GROUP_KEYS } from "./inheritance";
 import "./badge.css";
 
 const CREDENTIAL_REFRESH_MS = 120_000;
@@ -16,7 +16,23 @@ const EMPTY_CREDENTIALS: CredentialIndex = new Map();
 export function activate(app: TermixApp): void {
   let inheritanceSession:{userId:string;toast:ToastApi}|null=null;
   const inheritancePending=new Set<string>();
-  app.onDispose(()=>{inheritanceSession=null;});
+  const appearanceReads=new Map<string,symbol>();
+  const savedAppearance=createSavedAppearanceStore();
+  app.onDispose(()=>{inheritanceSession=null;savedAppearance.clear();});
+  app.onSettingsChanged(change=>{
+    const session=inheritanceSession;
+    if(!session?.userId)return;
+    const hostId=change.scope==='host'&&change.hostId!==undefined?String(change.hostId):undefined;
+    for(const snapshot of savedAppearance.entries(session.userId,hostId)){
+      const token=Symbol();appearanceReads.set(snapshot.hostId,token);
+      void app.api.get<{values:Record<string,unknown>}>(`/hosts/${snapshot.hostId}/appearance`).then(result=>{
+        if(inheritanceSession===session&&appearanceReads.get(snapshot.hostId)===token)
+          savedAppearance.set(session.userId,snapshot.hostId,undefined,result.data.values,snapshot);
+      }).catch(()=>{}).finally(()=>{
+        if(appearanceReads.get(snapshot.hostId)===token)appearanceReads.delete(snapshot.hostId);
+      }); // Keep confirmed values if the shell and the read are both unavailable.
+    }
+  });
   const credentials = createCredentialStore(listCredentials);
   const preferences = createPreferenceStore();
   function MetadataSync() {
@@ -33,6 +49,7 @@ export function activate(app: TermixApp): void {
     useEffect(() => { preferences.setSaved(normalizePreferences(loaded ? values : {})); }, [loaded, key, userId]);
     useEffect(() => {
       preferences.clearDraft(); // Never carry unsaved appearance to a different account.
+      savedAppearance.clear();
       credentials.reset(userId); // Identity-tag the credential snapshot before a fetch.
       if (!userId) return () => credentials.reset();
       const refresh = () => { void credentials.refresh(); };
@@ -67,7 +84,11 @@ export function activate(app: TermixApp): void {
     const currentUserId = useCurrentUser()?.userId ?? "";
     const { types: registeredProviders, loaded: providersLoaded } = useSshAuthTypes();
     const userPrefs = useSyncExternalStore(preferences.subscribe, preferences.get, preferences.get);
-    const effective = resolveForHost(userPrefs, host.pluginSettings?.["host-auth-badges"]);
+    const snapshot=useSyncExternalStore(savedAppearance.subscribe,
+      ()=>savedAppearance.get(currentUserId,String(host.id)),()=>undefined);
+    const hostSettings=host.pluginSettings?.["host-auth-badges"];
+    useEffect(()=>savedAppearance.reconcile(currentUserId,String(host.id),hostSettings,snapshot),[currentUserId,host.id,hostSettings,snapshot]);
+    const effective = resolveForHost(userPrefs, savedAppearance.resolve(snapshot,hostSettings));
     const creds = useSyncExternalStore(credentials.subscribe, credentials.get, credentials.get);
     const visibleCredentials = effective.enabled && creds.userId === currentUserId ? creds.byId : EMPTY_CREDENTIALS;
     if (!effective.enabled) return null;
@@ -91,8 +112,9 @@ export function activate(app: TermixApp): void {
     if(inheritancePending.has(requestKey))return;
     inheritancePending.add(requestKey);
     try {
-      await app.api.post(`/hosts/${Number(host.id)}/inherit`,{keys:[...HOST_GROUP_KEYS]});
+      const result=await app.api.post<{values:Record<string,unknown>}>(`/hosts/${Number(host.id)}/inherit`,{keys:[...HOST_GROUP_KEYS]});
       if(inheritanceSession!==session)return;
+      savedAppearance.set(session.userId,String(host.id),host.pluginSettings?.['host-auth-badges'],result.data.values);
       notifyHostsChanged();
       session.toast.success(app.t('ui.inheritSuccess'));
     } catch {

@@ -37,6 +37,8 @@ Hosts and folders can override the look with three fields: `compositionOverride`
 
 To remove a host's appearance overrides, use **Restore badge inheritance** in the host editor's bottom toolbar beside Cancel and Save. One click restores all three badge groups and saves the reset immediately; it does not save other pending host edits. Close and reopen the editor afterwards, before saving further changes: the current SDK cannot refresh its form, and saving the old form may restore its overrides. The button is available for saved hosts; the SDK does not expose whether their settings are overridden or inherited. Termix resolves parent values. Shared hosts, shared copies and Quick Connect do not offer this action.
 
+Host-list badges update from the saved reset result immediately, even while Termix keeps an older host record in its browser cache. The open editor still needs to be reopened as described above.
+
 ## How a badge is decided
 
 - Normal SSH hosts use the host's own login type, or the saved credential it points to, including one inherited from a folder or user default.

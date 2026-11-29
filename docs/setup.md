@@ -15,6 +15,8 @@ The tests cover settings, inheritance, host classification and the manifests. Th
 
 The inheritance action requires `ui:surface`, `network:serve` and `hosts:read`. Its backend checks the acting user's host edit access and resets only the three native badge appearance fields. It never changes authentication settings.
 
+After resetting, the host row must immediately use the saved server response even if the shell still supplies the old host record. Check another host and another account stay unchanged. Then change host, folder, user and server appearance settings: authoritative new values must replace the reset result, including an intentional edit back to the original appearance. The saved-appearance read route requires host view access and returns only the three plugin fields.
+
 ## Check in Termix
 
 Use a test Termix instance.

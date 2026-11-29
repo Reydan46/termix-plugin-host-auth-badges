@@ -6,23 +6,36 @@ import manifest from '../../manifest.json';
 
 function setup(actor='owner'){
   let handler:((req:PluginRequestLike,res:PluginResponseLike)=>Promise<void>)|undefined;
+  let readHandler:typeof handler;
   const mock=createMockCtx({manifest:manifest as never,capabilities:manifest.capabilities,actor,sandbox:true,
     hosts:[{id:42,userId:'owner',name:'host',ip:'127.0.0.1',port:22,username:'user',tags:null,folder:null,authType:'key'}],
-    router:()=>({post:(path:string,run:typeof handler)=>{expect(path).toBe('/hosts/:hostId/inherit');handler=run;}}),
+    router:()=>({post:(path:string,run:typeof handler)=>{expect(path).toBe('/hosts/:hostId/inherit');handler=run;},
+      get:(path:string,run:typeof handler)=>{expect(path).toBe('/hosts/:hostId/appearance');readHandler=run;}}),
   });
   const ctx=mock.ctx;
   activate(ctx);
   const write=vi.spyOn(ctx.settings,'setHost').mockResolvedValue();
   const read=vi.spyOn(ctx.settings,'getHost').mockResolvedValue('inherited');
-  const call=async(keys:unknown=['sourceOverride'],id='42')=>{
+  const call=async(keys:unknown=['sourceOverride'],id='42',reading=false)=>{
     let status=200;let body:unknown;
     const res={status(code:number){status=code;return res;},json(value:unknown){body=value;}};
-    await handler!({method:'POST',url:`/hosts/${id}/inherit`,path:`/hosts/${id}/inherit`,headers:{},params:{hostId:id},body:{keys}},res);
+    const path=`/hosts/${id}/${reading?'appearance':'inherit'}`;
+    await (reading?readHandler:handler)!({method:reading?'GET':'POST',url:path,path,headers:{},params:{hostId:id},body:{keys}},res);
     return {status,body};
   };
-  return {ctx,write,read,call,setActor:mock.setActor};
+  return {ctx,write,read,call,readCall:(id='42')=>call(undefined,id,true),setActor:mock.setActor};
 }
 describe('native inheritance route',()=>{
+  it('reads authoritative badge fields with view access and never mutates settings',async()=>{
+    const {ctx,read,write,readCall,setActor}=setup();
+    const access=vi.spyOn(ctx.hosts,'checkAccess');
+    expect((await readCall()).status).toBe(200);
+    expect(access).toHaveBeenCalledWith(42,'view');expect(read).toHaveBeenCalledTimes(3);
+    setActor(undefined);expect((await readCall()).status).toBe(401);
+    setActor('other');access.mockResolvedValue({hasAccess:false,isOwner:false,isShared:false});
+    expect((await readCall()).status).toBe(403);expect((await readCall('invalid')).status).toBe(400);
+    expect(write).not.toHaveBeenCalled();
+  });
   it('requires the request actor and host edit access before any write',async()=>{
     const {ctx,setActor,write,call}=setup();
     setActor(undefined);expect((await call()).status).toBe(401);
