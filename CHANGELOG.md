@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+
+- Restored the 104-icon picker, per-category colors, 18 palettes and icon-only badges using Termix 26.11.3 native data values (SDK 2.11).
+- Three native styles: unframed text, outline and filled badges, with an approximate preview of what Termix draws.
+
+### Changed
+
+- Requires Termix 26.11.3 or newer. Existing setting keys, icons and all 12 saved layout IDs remain compatible; older layouts render using the nearest native style.
+- Size and position controls remain hidden because Termix owns them. Colors are adjusted by Termix for the active theme.
+
 ## 1.1.0
 
 ### Changed

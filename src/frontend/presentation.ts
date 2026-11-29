@@ -1,6 +1,8 @@
-import { SHORT_LABELS } from './design.ts';
+import type { DataValue } from '@termix-ssh/plugin-sdk/frontend';
+import { SHORT_LABELS, effectiveColor, hostListLayout } from './design.ts';
 import { iconFor,type PartAppearance,type PartKind } from './appearance.ts';
 import type { IconName } from './icons.ts';
+import { getIcon } from './icons.ts';
 import type { AuthInfo,Source,Method } from './classify.ts';
 import type { DisplayPreferences } from './preferences.ts';
 export type Translator=(key:string)=>string;
@@ -20,14 +22,27 @@ export function badgeLabels(info:AuthInfo,prefs:DisplayPreferences){
   return {source,method};
 }
 
-/** Host list badge texts. The shell draws text only, so a part shows when it is enabled and its Text toggle is on. */
-export function listBadgeTexts(info:AuthInfo,prefs:DisplayPreferences){
-  if(!prefs.enabled||info.reason==='non-ssh-host')return [];
-  const out:{kind:PartKind;value:string;text:string}[]=[];
-  for(const [kind,value,config] of [['source',info.source,prefs.sourceConfig],['method',info.method,prefs.methodConfig]] as const){
-    if(!config.enabled||!config.showLabel)continue;
-    const text=config.labels[value]??SHORT_LABELS[kind][value]??'?';
-    if(text)out.push({kind,value,text});
+/** Plain data shared by the shell and the approximate settings preview. */
+export function listBadgeValues(info:AuthInfo,prefs:DisplayPreferences,tooltip:string):DataValue[]{
+  const content=badgeLabels(info,prefs);
+  if(!content)return [];
+  const layout=hostListLayout(prefs.layoutVariant);
+  const out:DataValue[]=[];
+  for(const kind of ['source','method'] as const){
+    const part=content[kind];
+    if(!part)continue;
+    const icon=part.icon==='none'?undefined:getIcon(part.icon)?.lucide;
+    const color=effectiveColor(prefs.palettePreset,kind,part.value,part.color);
+    const common={...(icon?{icon}:{}),color,tooltip};
+    // Empty text is rejected by the shell. An icon badge needs a nonempty label
+    // even when the user intentionally hides or clears the visible text.
+    if(!part.text&&icon){
+      out.push({shape:'badge',label:SHORT_LABELS[kind][part.value]??'?',variant:'icon',...common});
+    }else if(part.text){
+      out.push(layout==='bare'
+        ?{shape:'text',text:part.text,...common}
+        :{shape:'badge',label:part.text,variant:layout==='outline'?'outline':'filled',...common});
+    }
   }
   return out;
 }

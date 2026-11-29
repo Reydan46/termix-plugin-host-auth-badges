@@ -5,8 +5,8 @@ import {
   type PartAppearance, type PartKind,
 } from './appearance';
 import {
-  effectiveColor, LAYOUT_VARIANTS, PALETTE_PRESETS, PALETTES, editableLabel,
-  hasModifiedLabels, HOST_LIST_STYLING, isLabelModified, withDefaultLabels, withUpdatedLabel,
+  effectiveColor, HOST_LIST_LAYOUTS, hostListLayout, PALETTE_PRESETS, PALETTES, editableLabel,
+  hasModifiedLabels, HOST_LIST_STYLING, HOST_LIST_GEOMETRY, isLabelModified, withDefaultLabels, withUpdatedLabel,
   type LayoutVariant, type PalettePreset,
 } from './design';
 import { BadgePreview, LayoutSample } from './preview';
@@ -194,17 +194,18 @@ function IconDialog({selected,onSelect,onClose}:{selected:IconName;onSelect:(ico
 }
 function LayoutPicker({prefs,onSelect,disabled=false}:{prefs:DisplayPreferences;onSelect:(v:LayoutVariant)=>void;disabled?:boolean}){
   const {t}=useTranslation();
-  const rail=useWheelPicker(LAYOUT_VARIANTS,prefs.layoutVariant,onSelect,disabled);
+  const active=hostListLayout(prefs.layoutVariant);
+  const rail=useWheelPicker(HOST_LIST_LAYOUTS,active,onSelect,disabled);
   return <div className="ha-layout-choices ha-choice-rail" ref={rail} role="group" aria-label={t('ui.layouts')}
     onKeyDown={event=>{
       if(disabled||!['ArrowLeft','ArrowRight'].includes(event.key))return;
       event.preventDefault();
       const direction=event.key==='ArrowRight'?1:-1;
-      const index=Math.max(0,LAYOUT_VARIANTS.indexOf(prefs.layoutVariant));
-      onSelect(LAYOUT_VARIANTS[(index+direction+LAYOUT_VARIANTS.length)%LAYOUT_VARIANTS.length]!);
+      const index=HOST_LIST_LAYOUTS.indexOf(active);
+      onSelect(HOST_LIST_LAYOUTS[(index+direction+HOST_LIST_LAYOUTS.length)%HOST_LIST_LAYOUTS.length]!);
     }}>
-    {LAYOUT_VARIANTS.map(variant=><button key={variant} type="button" className="ha-layout-choice" data-active={prefs.layoutVariant===variant}
-      data-ha-picker-item={variant} aria-pressed={prefs.layoutVariant===variant} disabled={disabled} onClick={()=>onSelect(variant)}>
+    {HOST_LIST_LAYOUTS.map(variant=><button key={variant} type="button" className="ha-layout-choice" data-active={active===variant}
+      data-ha-picker-item={variant} aria-pressed={active===variant} disabled={disabled} onClick={()=>onSelect(variant)}>
       <span className="ha-layout-title">{t(`ui.layout.${variant}`)}</span>
       <LayoutSample prefs={prefs} style={variant}/>
     </button>)}
@@ -322,25 +323,26 @@ function AppearanceSettingsSections({prefs,running,onChange,onPartChange}:{
     ?t('ui.hiddenPart'):[HOST_LIST_STYLING&&config.showIcon&&t('ui.icon'),config.showLabel&&t('ui.text')].filter(Boolean).join(' + ');
   const set=(key:string,value:unknown)=>onChange([[key,value]]);
   return <>
+    <p className="ha-host-save-note">{t('ui.nativeLimits')}</p>
     {HOST_LIST_STYLING&&<AppearancePreview preferences={prefs}/>}
     {HOST_LIST_STYLING&&<div className="ha-section-row"><strong>{t('ui.layouts')}</strong>
-      <div className="ha-layout-controls">
+      {HOST_LIST_GEOMETRY&&<div className="ha-layout-controls">
         <div className="ha-positions" role="group" aria-label={t('ui.position')}>
           {(['after','before'] as const).map(pos=><button type="button" className="ha-segment" aria-pressed={prefs.position===pos}
             key={pos} disabled={!running} onClick={()=>set('position',pos)}>{t(`ui.positions.${pos}`)}</button>)}
         </div>
-      </div>
+      </div>}
     </div>}
     {HOST_LIST_STYLING&&<LayoutPicker prefs={prefs} disabled={!running} onSelect={variant=>onChange([['layoutVariant',variant]])}/>}
     {HOST_LIST_STYLING&&<div className="ha-tuning">
       <div className="ha-tuning-head"><strong>{t('ui.colors')}</strong></div>
       <PalettePicker value={prefs.palettePreset} disabled={!running} onSelect={value=>set('palettePreset',value)}/>
-      <div className="ha-size-grid">
+      {HOST_LIST_GEOMETRY&&<div className="ha-size-grid">
         <SizeControl label={t('ui.textSize')} value={prefs.textSize} min={60} max={220} disabled={!running}
           onChange={value=>set('textSize',value)}/>
         <SizeControl label={t('ui.iconSize')} value={prefs.iconSize} min={60} max={260} disabled={!running}
           onChange={value=>set('iconSize',value)}/>
-      </div>
+      </div>}
     </div>}
     <Disclosure title={t('ui.advancedTitle')}
       summary={`${t('ui.source')}: ${describe(prefs.sourceConfig)} · ${t('ui.method')}: ${describe(prefs.methodConfig)}`}
@@ -483,7 +485,7 @@ function HostInheritanceControls({effective,myDefaults,values,running,onClear}: 
   const groupKeys=HOST_GROUP_KEYS.filter(key=>HOST_LIST_STYLING||key!=='compositionOverride');
   const partSummary=(config:PartAppearance)=>[HOST_LIST_STYLING&&config.showIcon?t('ui.icon'):null,config.showLabel?t('ui.text'):null].filter(Boolean).join(' + ') || t('ui.hiddenPart');
   const summaries:Record<HostGroupKey,string>={
-    compositionOverride:`${t(`ui.layout.${effective.layoutVariant}`)} · ${t(`ui.palettes.${effective.palettePreset}`)} · ${effective.textSize}% / ${effective.iconSize}%`,
+    compositionOverride:`${t(`ui.layout.${hostListLayout(effective.layoutVariant)}`)} · ${t(`ui.palettes.${effective.palettePreset}`)}`,
     sourceOverride:partSummary(effective.sourceConfig),
     methodOverride:partSummary(effective.methodConfig),
   };
@@ -503,7 +505,7 @@ function HostInheritanceControls({effective,myDefaults,values,running,onClear}: 
     </button>}
     {HOST_LIST_STYLING&&expanded&&<div className="ha-inherit-comparison">
       <span>{t('ui.inheritMyDefaults')}:</span>
-      <strong>{t(`ui.layout.${myDefaults.layoutVariant}`)} · {t(`ui.palettes.${myDefaults.palettePreset}`)} · {myDefaults.textSize}% / {myDefaults.iconSize}%</strong>
+      <strong>{t(`ui.layout.${hostListLayout(myDefaults.layoutVariant)}`)} · {t(`ui.palettes.${myDefaults.palettePreset}`)}</strong>
       <small>{t('ui.inheritParentUnknown')}</small>
     </div>}
     {confirmAll&&<div className="ha-dialog-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setConfirmAll(false)}}>

@@ -7,6 +7,14 @@ export const LAYOUT_VARIANTS = [
   'duotone', 'flow', 'emblem', 'tagged', 'focus',
 ] as const;
 export type LayoutVariant = (typeof LAYOUT_VARIANTS)[number];
+/** The shell supports three styles; keep all saved layout IDs compatible. */
+export const HOST_LIST_LAYOUTS = ['bare', 'outline', 'pill'] as const;
+export type HostListLayout = (typeof HOST_LIST_LAYOUTS)[number];
+export function hostListLayout(layout:LayoutVariant):HostListLayout {
+  if(layout==='bare')return 'bare';
+  if(['outline','joined','joined-flat','separate','unified'].includes(layout))return 'outline';
+  return 'pill';
+}
 export function normalizedLayout(value:unknown):LayoutVariant {
   return LAYOUT_VARIANTS.includes(value as LayoutVariant)?value as LayoutVariant:'bare';
 }
@@ -129,7 +137,6 @@ export function withDefaultLabels(config:PartAppearance,kind:PartKind,key?:strin
   return {...config,labels,showLabel:true};
 }
 
-/** Termix 26.11.2 draws a host row badge from plain data (text and a tone), so icons, colors,
- * layouts and sizes cannot reach the host list. Their controls stay hidden until a Termix
- * release can draw them; set this to true then. */
-export const HOST_LIST_STYLING=false;
+/** Termix 26.11.3 draws icons and colors, but still owns badge size and position. */
+export const HOST_LIST_STYLING=true;
+export const HOST_LIST_GEOMETRY=false;

@@ -7,8 +7,8 @@ All code is in `src/frontend/`.
 - `index.tsx`: registers the host badge and the settings editors.
 - `preferences.ts`, `appearance.ts`, `design.ts`: settings, per-value icon/label/color and layouts/palettes, with Host, folder, user and server inheritance.
 - `icons.ts`: the only catalog of the 104 icons.
-- `designer.tsx`, `preview.tsx`, `view.tsx`, `presentation.ts`, `badgeSizing.ts`: editor, preview and the badge renderer.
-- `visibility.ts`: badges outside the viewport stop listening to the plugin's stores.
+- `designer.tsx`, `preview.tsx`, `view.tsx`, `presentation.ts`, `badgeSizing.ts`: editor and preview, with native host-row presentation data. Size and position settings are retained for compatibility but cannot affect the native row.
+- Host rows use plain native data values; Termix requests only the rows it draws. The plugin does not inspect the shell DOM.
 
 ## Rules for credential ids
 

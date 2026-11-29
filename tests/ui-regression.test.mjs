@@ -17,7 +17,9 @@ test('every layout variant has a stylesheet rule and is rendered through data-ha
 test('preview uses neutral synthetic hosts, ignores Enabled and draws badges from the same classification as the host row',()=>{
  assert.equal((preview.match(/name:'/g)||[]).length,9);
  assert.match(preview,/const demoPrefs = \{ \.\.\.preferences, enabled: true \}/);
- assert.match(preview,/<AuthBadgeView info=\{sample\.info\} preferences=\{demoPrefs\}/);
+ assert.match(preview,/<NativeBadgePreview info=\{sample\.info\} preferences=\{demoPrefs\}/);
+ assert.doesNotMatch(preview,/preferences\.position/);
+ assert.match(source('src/frontend/nativePreview.tsx'),/listBadgeValues\(info,preferences,tooltip\)/);
  assert.match(index,/useValue: useAuthBadges/);
 });
 
@@ -52,7 +54,7 @@ test('icon dialog keeps its focus and Escape effect stable across parent renders
 });
 
 test('wheel pickers and size sliders use native non-passive handlers that stop page scrolling',()=>{
- assert.match(designer,/useWheelPicker\(LAYOUT_VARIANTS,prefs\.layoutVariant/);
+ assert.match(designer,/useWheelPicker\(HOST_LIST_LAYOUTS,active/);
  assert.match(designer,/useWheelPicker\(PALETTE_PRESETS,value/);
  assert.match(designer,/addEventListener\('wheel',wheel,\{passive:false\}\)/);
  assert.match(designer,/const result=stepRange\(/);

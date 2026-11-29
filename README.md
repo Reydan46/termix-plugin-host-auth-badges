@@ -15,11 +15,11 @@ The badges only summarize what Termix reports. They never test a login, read sec
 - Enabled per user, folder or host.
 - English and Russian interface.
 
-On Termix 26.11.2 the host list draws the badge from plain data (text and a tone). The designer for icons (104), colors, layouts (12), palettes (18), sizes and position is hidden until Termix can draw them there.
+Requires Termix 26.11.3 or newer. The designer restores 104 icons, per-category colors and 18 palettes. Choose unframed text, outline or filled badges. All 12 saved layout IDs are preserved and mapped to the nearest native style. Termix controls size and position and adjusts colors for the theme, so the preview is approximate; size and position controls remain hidden.
 
 ## Install
 
-In Termix open Plugins, find Host Auth Badges in the community registry and install it, then open its settings. Changes show on the host list right away, and the Termix **Save** button keeps them.
+In Termix open Plugins, find Host Auth Badges in the community registry and install it, then open its settings. The preview updates while editing; use the Termix **Save** button to apply changes to the host list.
 
 ## Settings
 

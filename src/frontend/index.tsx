@@ -1,12 +1,12 @@
 import { useEffect, useSyncExternalStore } from "react";
 import {
   listCredentials, useCurrentUser, useSettings, useSshAuthTypes, useTranslation,
-  type DataResult, type DataValue, type PluginHostRecord, type SettingsComponentProps, type TermixApp,
+  type DataResult, type PluginHostRecord, type SettingsComponentProps, type TermixApp,
 } from "@termix-ssh/plugin-sdk/frontend";
 import { classifyHost, type CredentialIndex } from "./classify";
 import { createCredentialStore } from "./store";
 import { createPreferenceStore, normalizePreferences, resolveForHost } from "./preferences";
-import { listBadgeTexts } from "./presentation";
+import { listBadgeValues } from "./presentation";
 import { BadgeDesigner, CompositionHostOverride } from "./designer";
 import "./badge.css";
 
@@ -62,18 +62,14 @@ export function activate(app: TermixApp): void {
     const visibleCredentials = effective.enabled && creds.userId === currentUserId ? creds.byId : EMPTY_CREDENTIALS;
     if (!effective.enabled) return null;
     const info = classifyHost(host, visibleCredentials, providersLoaded ? registeredProviders : undefined);
-    const texts = listBadgeTexts(info, effective);
-    if (texts.length === 0) return null;
     const method = info.method === "custom" && info.customType ? info.customType : t(`method.full.${info.method}`);
     const tooltip = [
       `${t("tooltip.source")}: ${t(`source.${info.source}`)}`,
       `${t("tooltip.method")}: ${method}`,
       ...(info.uncertain ? [t("tooltip.uncertain")] : []),
     ].join(" · ");
-    const parts: DataValue[] = texts.map(({ kind, text }) => ({
-      shape: "badge", label: text, tone: kind === "source" ? "default" : "muted", tooltip,
-    }));
-    return parts;
+    const parts = listBadgeValues(info, effective, tooltip);
+    return parts.length ? parts : null;
   }
   app.registerSettingsComponent("auth-badge-designer", LiveBadgeDesigner);
   app.registerSettingsComponent("auth-badge-composition-override", CompositionHostOverride);

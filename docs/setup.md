@@ -22,7 +22,7 @@ Use a test Termix instance.
 3. Shared hosts: with two accounts check the recipient's own credential, a folder credential and hosts the owner shares nothing for.
 4. Desktop app: check synced hosts and a read-only shared copy.
 5. Switch accounts and check that no badge keeps the previous account's data.
-6. Check layouts and palettes in both themes, the badge position, a disabled plugin and Save/Cancel.
+6. On Termix 26.11.3+, check unframed, outline and filled styles, all palettes, custom icons/colors and icon-only parts in both themes, a disabled plugin and Save/Cancel. Size and position belong to Termix; the preview is approximate. Check that old layouts use the closest native style.
 
 ## Resetting overrides
 

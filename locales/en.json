@@ -87,7 +87,7 @@
       "joined": "Joined",
       "bare": "Unframed",
       "outline": "Outline",
-      "pill": "Pills",
+      "pill": "Filled",
       "duotone": "DuoTone",
       "flow": "Flow",
       "emblem": "Emblem",
@@ -189,6 +189,7 @@
       "devices": "Devices",
       "development": "Development",
       "status": "Status & others"
-    }
+    },
+    "nativeLimits": "Termix draws badges with its own size, position and theme-adjusted colors. The preview is approximate; older layouts use the nearest supported style."
   }
 }
