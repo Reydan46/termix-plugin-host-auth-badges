@@ -8,11 +8,15 @@ import { createCredentialStore } from "./store";
 import { createPreferenceStore, normalizePreferences, resolveForHost } from "./preferences";
 import { listBadgeValues } from "./presentation";
 import { BadgeDesigner, CompositionHostOverride } from "./designer";
+import { createInheritanceController } from "./inheritance";
+import { InheritanceDialogLayer } from "./inheritDialog";
 import "./badge.css";
 
 const CREDENTIAL_REFRESH_MS = 120_000;
 const EMPTY_CREDENTIALS: CredentialIndex = new Map();
 export function activate(app: TermixApp): void {
+  const inheritance=createInheritanceController();
+  app.onDispose(()=>inheritance.close());
   const credentials = createCredentialStore(listCredentials);
   const preferences = createPreferenceStore();
   function MetadataSync() {
@@ -73,6 +77,20 @@ export function activate(app: TermixApp): void {
   }
   app.registerSettingsComponent("auth-badge-designer", LiveBadgeDesigner);
   app.registerSettingsComponent("auth-badge-composition-override", CompositionHostOverride);
+  app.registerHostContextMenuItem({
+    id:'inherit-appearance',titleKey:'ui.inheritMenu',
+    when:host=>Number.isSafeInteger(Number(host.id))&&Number(host.id)>0&&!host.sharedCopy&&!host.isShared&&!host.quickConnectLogin,
+    run:host=>inheritance.open(host),
+  });
+  function InheritanceOverlay(){
+    return <InheritanceDialogLayer controller={inheritance} reset={async(hostId,keys)=>{
+      const result=await app.api.post<{values:Record<string,unknown>}>(`/hosts/${hostId}/inherit`,{keys});
+      return result.data.values;
+    }}/>;
+  }
+  app.registerSlotContribution('shell.overlay',{
+    actionId:'host-auth-badges.inheritance',titleKey:'ui.inheritMenu',kind:'component',component:InheritanceOverlay,
+  });
   app.registerSlotContribution("shell.overlay", {
     actionId: "host-auth-badges.metadata-sync", titleKey: "plugin.name",
     kind: "component", component: MetadataSync,

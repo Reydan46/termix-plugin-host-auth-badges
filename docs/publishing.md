@@ -21,7 +21,7 @@ npm run pack
 
 Use the Node major from `.nvmrc` (24), as the shared CI does. The shared supply-chain action also lints the lockfile (npm registry, HTTPS and SHA-512 integrity) and runs OSV Scanner. Run `npm audit` locally as an additional check. A scoped `overrides` entry updates the SDK's Swagger dependency to patched glob/minimatch releases without changing the SDK version; keep the real lockfile in sync.
 
-English and Russian translations must have matching, non-empty keys. `npm test` checks locale parity, manifest labels, metadata, stable icon IDs and workflow wiring; `test:sdk` additionally checks native rendering and the settings editors. This project intentionally has no Prettier/format script: do not reformat `src/` or `tests/`, because source-matching tests depend on their formatting. There are no backend routes, sockets or database tables, so an authorization matrix and database migrations are not required for this plugin.
+English and Russian translations must have matching, non-empty keys. `npm test` checks locale parity, manifest labels, metadata, stable icon IDs and workflow wiring; `test:sdk` additionally checks native rendering, settings editors and the inheritance route. This project intentionally has no Prettier/format script: do not reformat `src/` or `tests/`, because source-matching tests depend on their formatting. `authz.json` declares the host-edit authorization required for the inheritance route. Run the core authorization matrix as documented in the installed SDK guide before publishing. There are no sockets or database tables; no database migrations are required.
 
 ## 3. Test in installed Termix
 
@@ -31,7 +31,7 @@ Unit tests cannot validate all SDK semantics. Before a release, check in a real 
 - Palette swatches against real host badges, and all Layouts in desktop and web.
 - Different Source and Method layouts, icon-only badges and their tooltips, and matching sizes in settings preview and host rows. Termix's fixed icon/text gap can leave an icon-only framed badge slightly off-center; a Lucide icon cannot be embedded in the plain-text label.
 - Host → Folder → User → Server inheritance, and that Save applies the changes.
-- In Termix 26.11.3, use the public `HostDefaultsContext.reset(fullKey)` API for each available, locally owned override. Verify single-group and reset-all behavior across Host → Folder → User → Server, then Save and reopen.
+- From a saved host's menu choose Inherit badge appearance. Cancel must not write; confirm each group independently and together, then reopen the host editor. The reset applies immediately, without Save. Check folder, parent folder, user and server fallbacks; check denial for another user and shared view/connect callers. Close unsaved editors before resetting. Parent values must not be guessed or displayed in the dialog.
 - Host Icons enabled, a shared host with two accounts, and the list scrolled far outside the viewport.
 - `Monochrome` in the dark Termix theme, Catppuccin factory and Reset defaults, and `PASS` versus `KEY` in each colored palette.
 

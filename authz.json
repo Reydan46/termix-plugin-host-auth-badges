@@ -1,0 +1,10 @@
+{
+  "routes": {
+    "POST /plugin-api/host-auth-badges/hosts/:hostId/inherit": {
+      "access": "user",
+      "resource": { "kind": "host", "min": "edit" },
+      "body": { "keys": ["compositionOverride", "sourceOverride", "methodOverride"] },
+      "destructive": true
+    }
+  }
+}

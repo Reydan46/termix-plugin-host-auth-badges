@@ -1,6 +1,5 @@
-import { useContext, useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { useCurrentUser, useSettings, useTranslation, type SettingsComponentProps } from '@termix-ssh/plugin-sdk/frontend';
-import { HostDefaultsContext, getHostDefaultsLevel } from '@termix-ssh/plugin-sdk/ui';
+import { useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useSettings, useTranslation, type SettingsComponentProps } from '@termix-ssh/plugin-sdk/frontend';
 import {
   defaultsFor, iconFor, isIconModified, parseRecord, isColorModified, resetIcon, resetColor, METHOD_VALUES, serializePart, SOURCE_VALUES,
   type PartAppearance, type PartKind,
@@ -16,8 +15,6 @@ import { ICON_GROUPS, searchIcons, type IconDefinition, type IconName } from './
 import { mergeDraftValues, normalizePreferences, resolveForHost, isMethodIconOnly, type DisplayPreferences } from './preferences';
 import { INITIAL_WHEEL_STATE, wheelPixels, stepSelection, stepRange } from './wheel';
 import { diffAppearance, type AppearanceChange } from './changes';
-import {HOST_GROUP_KEYS, GROUP_LABEL_KEYS, inheritanceSummary, canResetHostGroup, resetHostGroups, type HostGroupKey} from './inheritance';
-import { loadParentDefaults, type ParentDefaults } from './parentDefaults';
 
 const PART_FIELDS={source:'sourceConfig',method:'methodConfig'} as const;
 const HOST_FIELDS={source:'sourceOverride',method:'methodOverride'} as const;
@@ -497,114 +494,12 @@ export function BadgeDesigner({values,setValue,running,onLiveChange,liveDirty=fa
   </div>;
 }
 
-/** SettingsComponentProps exposes effective values; Termix's defaults context
- * separately provides provenance and the native reset callback.
- */
-function HostInheritanceControls({effective,myDefaults,values,parents,running,onClear,canClear}: {
-  effective:DisplayPreferences;myDefaults:DisplayPreferences;
-  values:Record<string,unknown>;running:boolean;
-  parents:ParentDefaults;
-  onClear:(keys:readonly HostGroupKey[])=>void;
-  canClear:(key:HostGroupKey)=>boolean;
-}) {
-  const {t}=useTranslation();
-  const [confirmAll,setConfirmAll]=useState(false);
-  const effectiveFields=inheritanceSummary(values);
-  const dialogId=useId();
-  const dialogRef=useRef<HTMLDivElement>(null);
-  // Without host-list styling only the part texts can differ, so only they are listed.
-  const groupKeys=HOST_GROUP_KEYS.filter(key=>HOST_LIST_STYLING||key!=='compositionOverride');
-  const partSummary=(config:PartAppearance,prefs:DisplayPreferences=effective)=>!config.enabled?t('ui.hiddenPart'):[
-    t(`ui.layout.${hostListLayout(config.layoutVariant??prefs.layoutVariant,prefs.colorMode)}`),
-    [HOST_LIST_STYLING&&config.showIcon?t('ui.icon'):null,config.showLabel?t('ui.text'):null].filter(Boolean).join(' + ') || t('ui.hiddenPart'),
-  ].join(' · ');
-  const compositionSummary=(prefs:DisplayPreferences)=>[
-    t(`ui.layout.${hostListLayout(prefs.layoutVariant,prefs.colorMode)}`),t(`ui.colorModes.${prefs.colorMode}`),
-    ...(prefs.colorMode==='custom'?[t(`ui.palettes.${prefs.palettePreset}`),`${t('ui.colorSaturation')}: ${prefs.colorSaturation}%`,`${t('ui.colorBrightness')}: ${prefs.colorBrightness}%`]:[]),
-  ].join(' · ');
-  const summaries:Record<HostGroupKey,string>={
-    compositionOverride:compositionSummary(effective),
-    sourceOverride:partSummary(effective.sourceConfig),
-    methodOverride:partSummary(effective.methodConfig),
-  };
-  const parentSummary=(key:HostGroupKey)=>{
-    const parent=parents[key];
-    if(!parent)return t('ui.inheritLoading');
-    if(!parent.available)return t('ui.inheritValueUnavailable');
-    const prefs=resolveForHost(myDefaults,{...values,[key]:parent.value});
-    const summary=key==='compositionOverride'?compositionSummary(prefs):partSummary(prefs[key==='sourceOverride'?'sourceConfig':'methodConfig'],prefs);
-    return `${t('ui.enabled')}: ${t(prefs.enabled?'ui.changeOn':'ui.changeOff')} · ${summary}`;
-  };
-  const parentSource=(key:HostGroupKey)=>{
-    const source=parents[key]?.source;
-    if(!source)return t('ui.inheritUnknownSource');
-    return source.level==='folder'?`${t('ui.inheritFolder')}${source.folderName?` «${source.folderName}»`:''}`:t(`ui.inheritLevels.${source.level}`);
-  };
-  return <section className="ha-inherit-panel">
-    <div className="ha-inherit-heading"><strong>{t('ui.inheritHeading')}</strong>
-      <button type="button" className="ha-small-button ha-inherit-all" disabled={!running||!groupKeys.some(canClear)} onClick={()=>setConfirmAll(true)}>{t('ui.inheritResetAll')}</button>
-    </div>
-    <p className="ha-inherit-note">{t('ui.inheritLimit')}</p>
-    <div className="ha-inherit-groups">{groupKeys.map(key=><div key={key} className="ha-inherit-group">
-      <span className="ha-inherit-group-label">{t(GROUP_LABEL_KEYS[key])}</span>
-      <div className="ha-inherit-group-details">
-        <span className="ha-inherit-group-value" title={summaries[key]}>{summaries[key]}</span>
-        <span className="ha-inherit-parent" data-ha-parent-key={key}>
-          <span>{t('ui.inheritParent')}: {parentSource(key)}</span>
-          <span>{t('ui.inheritResult')}: {parentSummary(key)}</span>
-        </span>
-      </div>
-      <button type="button" className="ha-small-button ha-inherit-single" disabled={!running||!canClear(key)} onClick={()=>onClear([key])}
-        title={t(canClear(key)?'ui.inheritSingleHint':'ui.inheritUnavailable')}>{t('ui.inheritSingle')}</button>
-    </div>)}</div>
-    {confirmAll&&<div className="ha-dialog-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setConfirmAll(false)}}>
-      <div ref={dialogRef} className="ha-dialog ha-inherit-dialog" role="dialog" aria-modal="true" aria-labelledby={dialogId}
-        onKeyDown={event=>{
-          if(event.key==='Escape'){event.preventDefault();setConfirmAll(false);return;}
-          if(event.key==='Tab'){
-            const buttons=dialogRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
-            if(!buttons?.length)return;
-            const first=buttons[0]!,last=buttons[buttons.length-1]!;
-            if(event.shiftKey&&document.activeElement===first){last.focus();event.preventDefault();}
-            else if(!event.shiftKey&&document.activeElement===last){first.focus();event.preventDefault();}
-          }
-        }}>
-        <strong id={dialogId}>{t('ui.inheritConfirmTitle')}</strong>
-        <p className="ha-inherit-note">{t('ui.inheritConfirmDescription')}</p>
-        <ul>{effectiveFields.filter(({key})=>groupKeys.includes(key)).map(({key,present})=><li key={key}>
-          <strong>{t(GROUP_LABEL_KEYS[key])}</strong>: {summaries[key]}
-          <span className="ha-inherit-current"> · {present?t('ui.inheritEffective'):t('ui.inheritUnset')}</span>
-        </li>)}</ul>
-        <p className="ha-inherit-note">{t('ui.inheritAfterSave')}</p>
-        <div className="ha-inherit-actions">
-          <button type="button" className="ha-small-button" autoFocus onClick={()=>setConfirmAll(false)}>{t('ui.inheritCancel')}</button>
-          <button type="button" className="ha-reset-button ha-inherit-confirm" disabled={!running||!groupKeys.some(canClear)} onClick={()=>{onClear(groupKeys.filter(canClear));setConfirmAll(false)}}>{t('ui.inheritConfirm')}</button>
-        </div>
-      </div>
-    </div>}
-  </section>;
-}
-
 /** Editor for host, folder, user-default and server-default scopes. Termix passes the
  * already-inherited fields in `values`. Real host badges change only after Save,
  * because the form does not expose which host or folder is being edited.
  */
 export function CompositionHostOverride({values,setValue,running}:SettingsComponentProps){
   const {t}=useTranslation();
-  const defaults=useContext(HostDefaultsContext);
-  const currentUser=useCurrentUser();
-  const userId=currentUser?.userId;
-  const parentKey=JSON.stringify([userId,defaults?.mode,defaults?.level,HOST_GROUP_KEYS.map(key=>[
-    defaults?.isAvailable(`host-auth-badges.${key}`),defaults?.source(`host-auth-badges.${key}`),
-  ])]);
-  const [parentState,setParentState]=useState<{key:string;values:ParentDefaults}>({key:'',values:{}});
-  useEffect(()=>{
-    let active=true;
-    if(defaults)void loadParentDefaults(defaults,getHostDefaultsLevel).then(values=>{if(active)setParentState({key:parentKey,values});});
-    return ()=>{active=false;};
-  },[parentKey]);
-  const parents:ParentDefaults=!defaults?Object.fromEntries(HOST_GROUP_KEYS.map(key=>[key,{available:false}])):
-    parentState.key===parentKey?parentState.values:{};
   const {values:userSettings}=useSettings('user');
   const base=normalizePreferences(userSettings||{});
   // The preview resolves all three host fields together so it matches the real badge.
@@ -625,11 +520,6 @@ export function CompositionHostOverride({values,setValue,running}:SettingsCompon
     pending.current={...pending.current,[key]:serializePart(value,kind)};
     setValue(key,pending.current[key]);
   };
-  const clearGroups=(keys:readonly HostGroupKey[])=>{
-    if(!running)return;
-    resetHostGroups(defaults,keys);
-  };
-  const canClear=(key:HostGroupKey)=>canResetHostGroup(defaults,key);
   return <div className="ha-host-editor ha-editor" data-ha-editor-scope="host-defaultable">
     <div className="ha-titlebar"><strong>{t('ui.title')}</strong>
       <label className="ha-inline-check">
@@ -639,7 +529,6 @@ export function CompositionHostOverride({values,setValue,running}:SettingsCompon
         <span>{t('ui.enabled')}</span>
       </label>
     </div>
-    <HostInheritanceControls effective={prefs} myDefaults={base} values={values} parents={parents} running={running} onClear={clearGroups} canClear={canClear}/>
     <AppearanceSettingsSections prefs={prefs} running={running} onChange={apply} onPartChange={changePart}/>
   </div>;
 }

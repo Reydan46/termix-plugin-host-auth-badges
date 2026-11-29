@@ -42,9 +42,9 @@ test('official shared CI, SDK Vitest adapter and release workflow are prepared',
  assert.match(pkg.scripts['test:sdk'],/termix-plugin test/);
  assert.ok(pkg.devDependencies.vitest);
 });
-test('publishing guide covers the release checks and native inheritance reset',()=>{
+test('publishing guide covers the release checks and inheritance',()=>{
  const guide=source('docs/publishing.md');
- for(const term of ['package-lock.json','npm ci','npm run typecheck','npm run pack','HostDefaultsContext.reset(fullKey)','SHA-256'])
+ for(const term of ['package-lock.json','npm ci','npm run typecheck','npm run pack','inheritance','SHA-256'])
   assert.ok(guide.includes(term),`publish instructions should mention ${term}`);
  assert.doesNotMatch(guide,/setValue\(field, null\)/);
  assert.ok(existsSync(new URL('LICENSE',root)));

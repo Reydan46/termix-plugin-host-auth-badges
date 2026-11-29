@@ -2,7 +2,7 @@
 
 Defaults: **Outline**, **Termix colors**, and **Method: text only**. Saved choices are preserved.
 
-Choose **Layout** separately for **Source** and **Method**. Each picker previews only its own part. Existing shared layouts remain the fallback when no separate layout is set. A layout is saved with that part's existing appearance settings: Termix inherits the whole Source or Method group. The inheritance panel shows each group's parent source and its resulting appearance when Termix makes the parent value available. Reset appearance restores both to the shared Outline default.
+Choose **Layout** separately for **Source** and **Method**. Each picker previews only its own part. Existing shared layouts remain the fallback when no separate layout is set. A layout is saved with that part's existing appearance settings: Termix inherits the whole Source or Method group. Reset appearance restores both to the shared Outline default.
 
 Icon-only parts keep the selected Outline or Filled style; a zero-width space replaces hidden text to preserve line height without adding label width. The native icon/text gap remains. Bare icons remain unframed.
 
@@ -13,7 +13,7 @@ Shows two short, configurable badges beside each host in the [Termix](https://gi
 - **SOURCE**: where the login comes from. `CRED` (saved credential), `HOST` (set on the host), `EXT` (auth plugin), `?` (unknown).
 - **METHOD**: how it logs in. `PASS`, `KEY`, `BOTH`, `AGENT`, `NONE`, `OTHER`, `?`.
 
-The badges only summarize what Termix reports. They never test a login, read secrets or judge security. The plugin asks for the `ui:surface` capability only.
+The badges only summarize what Termix reports. They never test a login or read secrets. Capabilities: `ui:surface` for the interface, `network:serve` for the inheritance action and `hosts:read` to check host edit access. The action uses Termix's native settings API.
 
 ## Features
 
@@ -34,6 +34,8 @@ In Termix open Plugins, find Host Auth Badges in the community registry and inst
 User settings: `enabled`, `position`, `textSize`, `iconSize`, `sourceConfig`, `methodConfig`, `layoutVariant`, `palettePreset`, `colorMode`, `colorSaturation`, `colorBrightness`.
 
 Hosts and folders can override the look with three fields: `compositionOverride` (layout, palette, color mode, saturation, brightness, sizes, position, enabled), `sourceOverride` and `methodOverride`. The order is Host, folder, parent folders, user, server, plugin defaults. Changes on a host or folder reach the real host list after Save.
+
+To remove a host's appearance overrides, choose **Inherit badge appearance** in its context menu, select the groups and confirm. This applies immediately to the saved host. Close any unsaved host editor first; reopen it after resetting. Parent values are resolved by Termix; the dialog does not preview them. Shared copies and Quick Connect do not offer this action.
 
 ## How a badge is decided
 

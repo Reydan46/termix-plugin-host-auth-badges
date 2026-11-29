@@ -24,7 +24,9 @@
     "api": "^2.0.0"
   },
   "capabilities": [
-    "ui:surface"
+    "ui:surface",
+    "network:serve",
+    "hosts:read"
   ],
   "contributes": {
     "settings": {
