@@ -29,6 +29,8 @@ Use a test Termix instance.
 
 The host and folder editor calls Termix's public `HostDefaultsContext.reset(fullKey)` callback for each available field owned at the current level. Fields without a native reset action are disabled. The normal Termix Save action persists the changes.
 
+Each appearance group shows its parent source and the result of inheriting that group when the native API makes the value available. Folder values require access to that folder; server defaults may require administrator permission. In a host editor, the SDK does not identify the host owner, so user-level parent values are marked unavailable rather than substituted with the signed-in user's preferences. Reading a preview does not change the form.
+
 1. In a folder set a layout, palette, SOURCE and METHOD. Override all three groups in a child folder and a host, then Save.
 2. Click **Inherit** for one available group and Save. Only that group should follow the nearest parent value.
 3. Click **Reset all overrides**, confirm and Save. Every available, locally owned group should follow the nearest parent value.

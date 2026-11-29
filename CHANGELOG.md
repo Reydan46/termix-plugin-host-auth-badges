@@ -2,26 +2,13 @@
 
 ## 1.2.0
 
-### Added
-
-- Independent Source and Method layouts in user, folder and host settings, with separate native previews. Existing shared layouts remain the fallback; layout choices belong to their respective appearance groups.
-- Restored the 104-icon picker, per-category colors, 18 palettes and icon-only badges using Termix 26.11.3 native data values (SDK 2.11).
-- Three native styles: unframed text, outline and filled badges, previewed with the same native renderer as host rows.
-- A Termix colors mode that restores standard native borders and backgrounds without discarding saved palette and per-category colors.
-- Palette saturation (0-100%) and brightness (0-200%) controls, available at user, folder and host levels. These do not control fill opacity.
-
 ### Changed
 
-- Updated the SDK's Swagger build dependency to patched glob/minimatch releases through a scoped override; the plugin SDK stays on 2.11.
-- Matched release workflow options to the shared registry workflow and clarified how to add an update without removing earlier registry versions.
-- Icon-only parts retain Outline or Filled using a zero-width space label to preserve text line height without adding label width; bare icons remain unframed. Termix still adds its icon/text gap.
-- New and reset settings default to Outline, Termix colors and text-only Method. Explicit saved choices are preserved.
-- Grouped color mode and palette controls; optional saturation and brightness are collapsed under Additional color correction with a dedicated reset. Termix colors hide unused palette controls and use neutral category editor icons.
-- Requires Termix 26.11.3 or newer. Existing setting keys, icons and all 12 saved layout IDs remain compatible; older layouts render using the nearest native style.
-- Filled is unavailable in Termix colors mode; saved filled layouts display as Outline until palette colors are selected again.
-- Size and position controls remain hidden because Termix owns them. Palette colors are adjusted by Termix for the active theme; text, border and background cannot be colored independently.
-- Host and folder inheritance actions now call Termix's native reset API for available local overrides; unavailable fields cannot be reset from the plugin.
-- Shared non-SSH host authentication based only on owner metadata is marked uncertain unless Termix exposes the recipient's credential.
+- Customize Source and Method independently with icons, labels and unframed, outlined or filled styles.
+- Choose standard Termix colors or a palette, with optional category colors, saturation and brightness adjustments.
+- Preview badge appearance and available parent settings before restoring inheritance.
+- Shared non-SSH host authentication is marked uncertain when the recipient's credential is unavailable.
+- Requires Termix 26.11.3 or newer.
 
 ## 1.1.0
 

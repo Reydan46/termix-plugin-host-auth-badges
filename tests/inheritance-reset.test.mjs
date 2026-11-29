@@ -61,7 +61,7 @@ test('source/method truth is determined by current host, not cached auth from a 
 test('reset UI localization covers both languages',()=>{
  const en=JSON.parse(read('locales/en.json'));
  const ru=JSON.parse(read('locales/translated/ru_RU.json'));
- for(const key of ['inheritHeading','inheritResetAll','inheritLimit','inheritComposition','inheritSource','inheritMethod','inheritSingle','inheritConfirm','inheritCancel','inheritParentUnknown','inheritUnavailable']){
+ for(const key of ['inheritHeading','inheritResetAll','inheritLimit','inheritComposition','inheritSource','inheritMethod','inheritSingle','inheritConfirm','inheritCancel','inheritParent','inheritResult','inheritUnavailable']){
   assert.ok(en.ui[key]&&ru.ui[key],key);
  }
 });

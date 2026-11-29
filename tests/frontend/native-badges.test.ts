@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, waitFor, fireEvent, within, render } from '@testing-library/react';
 import { createElement } from 'react';
-import { HostDefaultsContext } from '@termix-ssh/plugin-sdk/ui';
+import { HostDefaultsContext, getHostDefaultsLevel } from '@termix-ssh/plugin-sdk/ui';
 import { NativeBadgePreview } from '../../src/frontend/nativePreview';
 import { normalizePreferences } from '../../src/frontend/preferences';
 import { renderWithApp, type RenderedPluginApp } from '@termix-ssh/plugin-sdk/testing';
@@ -19,6 +19,9 @@ vi.mock('@termix-ssh/plugin-sdk/frontend', async importOriginal=>{
     useSettings:()=>({values:{},loaded:true}),
   };
 });
+vi.mock('@termix-ssh/plugin-sdk/ui',async importOriginal=>({
+  ...await importOriginal<typeof import('@termix-ssh/plugin-sdk/ui')>(),getHostDefaultsLevel:vi.fn(),
+}));
 
 let app:RenderedPluginApp|undefined;
 afterEach(async()=>{
@@ -107,6 +110,31 @@ describe('native host badge data',()=>{
       ['host-auth-badges.methodOverride'],
     ]);
     expect(setValue).not.toHaveBeenCalled();
+  });
+
+  it('shows actual folder parent values before inheriting without changing the form',async()=>{
+    const reset=vi.fn(),setValue=vi.fn();
+    vi.mocked(getHostDefaultsLevel).mockResolvedValue({values:{
+      'host-auth-badges.sourceOverride':JSON.stringify({layoutVariant:'bare',showIcon:true,showLabel:false}),
+      'host-auth-badges.methodOverride':JSON.stringify({layoutVariant:'outline'}),
+      'host-auth-badges.compositionOverride':JSON.stringify({colorMode:'custom',palettePreset:'forest'}),
+    },inherited:{}});
+    const value={mode:'host' as const,isOwn:()=>true,isAvailable:()=>true,
+      source:()=>({level:'folder' as const,folderId:7,folderName:'Parent'}),reset};
+    app=await renderWithApp({activate(sdk){
+      plugin.activate(sdk);
+      sdk.registerSettingsComponent('parent-preview-test',props=>
+        createElement(HostDefaultsContext.Provider,{value},createElement(CompositionHostOverride,props)));
+    }},{manifest:manifest as never,locales});
+    const mounted=app.renderSettingsComponent('parent-preview-test',{
+      values:{sourceOverride:JSON.stringify({layoutVariant:'outline'})},setValue,running:true,
+    });
+    const source=mounted.querySelector('[data-ha-parent-key="sourceOverride"]')!;
+    await waitFor(()=>expect(source.textContent).toContain(locales.ui.layout.bare));
+    expect(source.textContent).toContain('Parent');
+    expect(source.textContent).toContain(locales.ui.icon);
+    expect(getHostDefaultsLevel).toHaveBeenCalledWith({level:'folder',folderId:7});
+    expect(reset).not.toHaveBeenCalled();expect(setValue).not.toHaveBeenCalled();
   });
 
   it('draws different Source and Method styles in host rows and settings preview',async()=>{
