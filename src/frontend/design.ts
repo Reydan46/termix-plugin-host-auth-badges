@@ -1,7 +1,7 @@
 /** Safe visual presets and short labels; no host secrets. */
 import type { PartKind, PartAppearance } from './appearance.ts';
 
-/** Supported layouts; first choice is the default. */
+/** Supported layouts, including legacy saved IDs. */
 export const LAYOUT_VARIANTS = [
   'bare', 'separate', 'joined', 'joined-flat', 'unified', 'outline', 'pill',
   'duotone', 'flow', 'emblem', 'tagged', 'focus',
@@ -16,7 +16,7 @@ export function hostListLayout(layout:LayoutVariant,colorMode:'custom'|'theme'='
   return 'pill';
 }
 export function normalizedLayout(value:unknown):LayoutVariant {
-  return LAYOUT_VARIANTS.includes(value as LayoutVariant)?value as LayoutVariant:'bare';
+  return LAYOUT_VARIANTS.includes(value as LayoutVariant)?value as LayoutVariant:'outline';
 }
 
 export const PALETTE_PRESETS = [

@@ -26,7 +26,7 @@ export function normalizePreferences(values:Record<string,unknown>):DisplayPrefe
     iconSize:bound(values.iconSize,60,260,100),
     layoutVariant:normalizedLayout(values.layoutVariant),
     palettePreset:normalizedPalette(values.palettePreset),
-    colorMode:values.colorMode==="theme"?"theme":"custom",
+    colorMode:values.colorMode==="custom"?"custom":"theme",
     colorSaturation:bound(values.colorSaturation,0,100,100),
     colorBrightness:bound(values.colorBrightness,0,200,100),
     sourceConfig:resolvePart("source",values.sourceConfig,undefined),

@@ -50,9 +50,9 @@ describe('native host badge data',()=>{
   it('passes custom icons and colors to the real filled badge renderer',async()=>{
     const runtime=await start();
     const element=runtime.renderHostItems('badge',host({
-      compositionOverride:JSON.stringify({layoutVariant:'pill'}),
+      compositionOverride:JSON.stringify({layoutVariant:'pill',colorMode:'custom'}),
       sourceOverride:JSON.stringify({showIcon:true,icons:{host:'shield-check'},labels:{host:'LOCAL'},colors:{host:'#123456'}}),
-      methodOverride:JSON.stringify({colors:{key:'#abcdef'}}),
+      methodOverride:JSON.stringify({showIcon:true,colors:{key:'#abcdef'}}),
     }));
     await waitFor(()=>expect(element.querySelectorAll('[data-data-badge]')).toHaveLength(2));
     const labels=element.querySelectorAll('[data-data-badge]');
@@ -80,7 +80,7 @@ describe('native host badge data',()=>{
 
   it('draws bare layouts as text and suppresses disabled hosts',async()=>{
     const runtime=await start();
-    const text=runtime.renderHostItems('badge',host({}));
+    const text=runtime.renderHostItems('badge',host({compositionOverride:JSON.stringify({layoutVariant:'bare'}),methodOverride:JSON.stringify({showIcon:true})}));
     await waitFor(()=>expect(text.textContent).toContain('KEY'));
     expect(text.querySelector('[data-data-badge]')).toBeNull();
     expect(text.querySelector('svg.lucide-key-round')).not.toBeNull();
@@ -90,7 +90,7 @@ describe('native host badge data',()=>{
 
   it('exposes only supported layouts, icons and palettes while hiding size and position',async()=>{
     const runtime=await start();
-    const element=runtime.renderSettingsComponent('auth-badge-designer',{values:{},setValue:vi.fn(),running:true});
+    const element=runtime.renderSettingsComponent('auth-badge-designer',{values:{colorMode:'custom'},setValue:vi.fn(),running:true});
     expect(element.querySelectorAll('.ha-layout-choice')).toHaveLength(3);
     expect(element.querySelectorAll('.ha-palette-choice')).toHaveLength(18);
     expect(element.querySelector('.ha-positions')).toBeNull();
@@ -111,13 +111,13 @@ describe('native host badge data',()=>{
       expect(part.style.borderColor).toBe('');
       expect(part.style.color).toBe('');
     }
-    expect(element.querySelector('svg.lucide-key-round')).not.toBeNull();
+    expect(element.querySelector('svg.lucide-key-round')).toBeNull();
   });
 
   it('passes zero-saturation custom colors through the SDK renderer as opaque gray',async()=>{
     const runtime=await start();
     const element=runtime.renderHostItems('badge',host({
-      compositionOverride:JSON.stringify({layoutVariant:'outline',colorSaturation:0}),
+      compositionOverride:JSON.stringify({layoutVariant:'outline',colorMode:'custom',colorSaturation:0}),
       sourceOverride:JSON.stringify({colors:{host:'#ff0000'}}),
     }));
     await waitFor(()=>expect(element.querySelectorAll('[data-data-badge]')).toHaveLength(2));
@@ -142,7 +142,7 @@ describe('native host badge data',()=>{
     fireEvent.click(controls.getByRole('button',{name:locales.ui.resetColorAdjustments}));
     expect(setValue.mock.calls).toEqual([['colorSaturation',100],['colorBrightness',100]]);
     fireEvent.click(controls.getByRole('button',{name:locales.ui.resetAppearance}));
-    expect(setValue).toHaveBeenCalledWith('colorMode','custom');
+    expect(setValue).toHaveBeenCalledWith('colorMode','theme');
     expect(setValue).toHaveBeenCalledWith('colorSaturation',100);
     expect(setValue).toHaveBeenCalledWith('colorBrightness',100);
   });
@@ -197,7 +197,7 @@ describe('native host badge data',()=>{
   it('passes adjusted brightness to the actual SDK renderer',async()=>{
     const runtime=await start();
     const element=runtime.renderHostItems('badge',host({
-      compositionOverride:JSON.stringify({layoutVariant:'outline',colorBrightness:50}),
+      compositionOverride:JSON.stringify({layoutVariant:'outline',colorMode:'custom',colorBrightness:50}),
       sourceOverride:JSON.stringify({colors:{host:'#204060'}}),
     }));
     await waitFor(()=>expect(element.querySelectorAll('[data-data-badge]')).toHaveLength(2));

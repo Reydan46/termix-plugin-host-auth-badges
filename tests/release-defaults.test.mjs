@@ -7,6 +7,19 @@ import { normalizePreferences, resolveForHost } from '../src/frontend/preference
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url),'utf8');
 const manifest = JSON.parse(read('manifest.json'));
 
+test('factory defaults use Outline, Termix colors and text-only Method while preserving saved choices', () => {
+ const prefs=normalizePreferences({});
+ for(const [key,value] of [['layoutVariant','outline'],['colorMode','theme']]){
+  assert.equal(manifest.contributes.settings.user.find(field=>field.key===key).default,value);
+  assert.equal(prefs[key],value);
+  assert.ok(read('src/frontend/designer.tsx').includes(`['${key}','${value}']`));
+ }
+ assert.equal(prefs.methodConfig.showIcon,false);
+ assert.equal(prefs.methodConfig.showLabel,true);
+ const saved=normalizePreferences({layoutVariant:'pill',colorMode:'custom',methodConfig:JSON.stringify({showIcon:true})});
+ assert.equal(saved.layoutVariant,'pill');assert.equal(saved.colorMode,'custom');assert.equal(saved.methodConfig.showIcon,true);
+});
+
 test('Catppuccin is the default on every factory path', () => {
  assert.equal(manifest.contributes.settings.user.find(f=>f.key==='palettePreset').default, 'catppuccin');
  assert.equal(normalizedPalette(undefined),'catppuccin');

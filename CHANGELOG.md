@@ -11,6 +11,7 @@
 
 ### Changed
 
+- New and reset settings default to Outline, Termix colors and text-only Method. Explicit saved choices are preserved.
 - Grouped color mode and palette controls; optional saturation and brightness are collapsed under Additional color correction with a dedicated reset. Termix colors hide unused palette controls and use neutral category editor icons.
 - Requires Termix 26.11.3 or newer. Existing setting keys, icons and all 12 saved layout IDs remain compatible; older layouts render using the nearest native style.
 - Filled is unavailable in Termix colors mode; saved filled layouts display as Outline until palette colors are selected again.

@@ -440,8 +440,8 @@ export function BadgeDesigner({values,setValue,running,onLiveChange,liveDirty=fa
   const resetAll=()=>putMany([
     ['sourceConfig',serializePart(defaultsFor('source'),'source')],
     ['methodConfig',serializePart(defaultsFor('method'),'method')],
-    ['palettePreset','catppuccin'], ['layoutVariant','bare'],
-    ['colorMode','custom'], ['colorSaturation',100], ['colorBrightness',100],
+    ['palettePreset','catppuccin'], ['layoutVariant','outline'],
+    ['colorMode','theme'], ['colorSaturation',100], ['colorBrightness',100],
     ['textSize',100], ['iconSize',100],
     ['position','after'],
   ]);

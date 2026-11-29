@@ -9,7 +9,7 @@ test('source and method render independently',()=>{
  const prefs=normalizePreferences({});
  const content=badgeLabels(info,prefs);
  assert.equal(content.source.text,'CRED');assert.equal(content.source.icon,'none');
- assert.equal(content.method.text,'KEY');assert.equal(content.method.icon,'key-round');
+ assert.equal(content.method.text,'KEY');assert.equal(content.method.icon,'none');
 });
 test('one changed label never clears the others',()=>{
  const p=normalizePreferences({sourceConfig:serializePart({...defaultsFor('source'),labels:{credential:'LOGIN'}},'source')});
@@ -45,8 +45,8 @@ test('native host values restore styling while the shell owns size and position'
  assert.deepEqual(HOST_LIST_LAYOUTS,['bare','outline','pill']);
  const prefs=normalizePreferences({});
  assert.deepEqual(listBadgeValues(info,prefs,'details'),[
-  {shape:'text',text:'CRED',color:PALETTES.catppuccin.source.credential,tooltip:'details'},
-  {shape:'text',text:'KEY',icon:'KeyRound',color:PALETTES.catppuccin.method.key,tooltip:'details'},
+  {shape:'badge',label:'CRED',variant:'outline',tone:'default',tooltip:'details'},
+  {shape:'badge',label:'KEY',variant:'outline',tone:'muted',tooltip:'details'},
  ]);
  assert.deepEqual(listBadgeValues(info,{...prefs,position:'before',textSize:220,iconSize:260},'details'),listBadgeValues(info,prefs,'details'));
  assert.deepEqual(listBadgeValues(info,{...prefs,enabled:false},''),[]);
@@ -55,7 +55,7 @@ test('native host values restore styling while the shell owns size and position'
 });
 
 test('native icon-only badges retain a nonempty tooltip label even for a blank custom label',()=>{
- const prefs=normalizePreferences({sourceConfig:serializePart({...defaultsFor('source'),showIcon:true,showLabel:false},'source'),methodConfig:serializePart({...defaultsFor('method'),labels:{key:''}},'method')});
+ const prefs=normalizePreferences({sourceConfig:serializePart({...defaultsFor('source'),showIcon:true,showLabel:false},'source'),methodConfig:serializePart({...defaultsFor('method'),showIcon:true,labels:{key:''}},'method')});
  const values=listBadgeValues(info,prefs,'details');
  assert.equal(values.length,2);
  for(const [index,label] of ['CRED','KEY'].entries()){
@@ -68,13 +68,13 @@ test('native icon-only badges retain a nonempty tooltip label even for a blank c
 
 test('every palette and per-category icon and color override reaches native values',()=>{
  for(const palettePreset of PALETTE_PRESETS){
-  const prefs=normalizePreferences({palettePreset});
+  const prefs=normalizePreferences({colorMode:'custom',palettePreset});
   const values=listBadgeValues(info,prefs,'');
   assert.equal(values[0].color,PALETTES[palettePreset].source.credential);
   assert.equal(values[1].color,PALETTES[palettePreset].method.key);
  }
  const prefs=normalizePreferences({});
- const effective=resolveForHost(prefs,{compositionOverride:JSON.stringify({palettePreset:'forest',layoutVariant:'pill'}),sourceOverride:JSON.stringify({showIcon:true,icons:{credential:'shield-check'},labels:{credential:'LOGIN'},colors:{credential:'#123456'}}),methodOverride:JSON.stringify({showIcon:false,colors:{key:'#abcdef'}})});
+ const effective=resolveForHost(prefs,{compositionOverride:JSON.stringify({colorMode:'custom',palettePreset:'forest',layoutVariant:'pill'}),sourceOverride:JSON.stringify({showIcon:true,icons:{credential:'shield-check'},labels:{credential:'LOGIN'},colors:{credential:'#123456'}}),methodOverride:JSON.stringify({showIcon:false,colors:{key:'#abcdef'}})});
  const values=listBadgeValues(info,effective,'details');
  assert.equal(values[0].label,'LOGIN');assert.equal(values[0].icon,getIcon('shield-check').lucide);assert.equal(values[0].color,'#123456');
  assert.equal(values[1].icon,undefined);assert.equal(values[1].color,'#abcdef');
@@ -87,7 +87,7 @@ test('every palette and per-category icon and color override reaches native valu
 
 test('all persisted legacy layout IDs map to supported native shapes without changing saved values',()=>{
  for(const layoutVariant of LAYOUT_VARIANTS){
-  const prefs=normalizePreferences({layoutVariant});
+  const prefs=normalizePreferences({colorMode:'custom',layoutVariant});
   const value=listBadgeValues(info,prefs,'')[0];
   const mapped=hostListLayout(layoutVariant);
   assert.ok(HOST_LIST_LAYOUTS.includes(mapped));

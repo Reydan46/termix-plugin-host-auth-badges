@@ -32,7 +32,7 @@ export function iconFor(config: PartAppearance, kind: PartKind, key: string): Ic
   return config.icons[key] ?? defaultIcon(kind,key);
 }
 export function defaultsFor(kind: PartKind): PartAppearance {
-  return {enabled:true,showIcon:kind === "method",showLabel:true,icons:{},labels:{},colors:{}};
+  return {enabled:true,showIcon:false,showLabel:true,icons:{},labels:{},colors:{}};
 }
 export function validHex(value: unknown): string {
   return typeof value === "string" && /^#[\da-fA-F]{6}$/.test(value.trim()) ? value.trim().toLowerCase() : "";

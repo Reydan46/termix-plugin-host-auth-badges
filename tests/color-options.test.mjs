@@ -7,15 +7,15 @@ import {diffAppearance} from '../src/frontend/changes.ts';
 
 const info={source:'host',method:'key',uncertain:false,reason:'host-auth-type'};
 
-test('color defaults preserve existing custom rendering and clamp untrusted saturation',()=>{
+test('color defaults use native theme rendering and clamp untrusted saturation',()=>{
  const defaults=normalizePreferences({});
- assert.equal(defaults.colorMode,'custom');assert.equal(defaults.colorSaturation,100);assert.equal(defaults.colorBrightness,100);
+ assert.equal(defaults.colorMode,'theme');assert.equal(defaults.colorSaturation,100);assert.equal(defaults.colorBrightness,100);
  for(const input of [undefined,null,NaN,Infinity,'50'])assert.equal(normalizePreferences({colorSaturation:input}).colorSaturation,100);
- assert.equal(normalizePreferences({colorMode:'invalid'}).colorMode,'custom');
+ assert.equal(normalizePreferences({colorMode:'invalid'}).colorMode,'theme');
  assert.equal(normalizePreferences({colorSaturation:-1}).colorSaturation,0);
  assert.equal(normalizePreferences({colorSaturation:200}).colorSaturation,100);
  assert.equal(normalizePreferences({colorSaturation:37.7}).colorSaturation,38);
- assert.equal(listBadgeValues(info,defaults,'')[0].color,PALETTES.catppuccin.source.host);
+ assert.equal(listBadgeValues(info,defaults,'')[0].tone,'default');
 });
 
 test('host composition inherits color mode and saturation independently without mutating defaults',()=>{
@@ -45,13 +45,13 @@ test('saturation reduces chroma toward luminance gray without opacity or changin
 
 test('all palette and custom accents obey saturation while theme mode uses native tones',()=>{
  for(const palettePreset of PALETTE_PRESETS){
-  const prefs=normalizePreferences({palettePreset,colorSaturation:0});
+  const prefs=normalizePreferences({colorMode:'custom',palettePreset,colorSaturation:0});
   for(const value of listBadgeValues(info,prefs,'')){
    assert.match(value.color,/^#([0-9a-f]{2})\1\1$/);
    assert.equal(Object.hasOwn(value,'tone'),false);
   }
  }
- const prefs=normalizePreferences({layoutVariant:'pill',sourceConfig:JSON.stringify({showIcon:true,colors:{host:'#ff0000'}}),colorSaturation:0});
+ const prefs=normalizePreferences({colorMode:'custom',methodConfig:JSON.stringify({showIcon:true}),layoutVariant:'pill',sourceConfig:JSON.stringify({showIcon:true,colors:{host:'#ff0000'}}),colorSaturation:0});
  assert.equal(listBadgeValues(info,prefs,'')[0].color,'#363636');
  for(const layoutVariant of ['bare','outline','pill']){
   const values=listBadgeValues(info,{...prefs,colorMode:'theme',layoutVariant},'details');
@@ -65,7 +65,7 @@ test('all palette and custom accents obey saturation while theme mode uses nativ
 });
 
 test('unsaved appearance changes include color mode and saturation',()=>{
- const changes=diffAppearance(normalizePreferences({}),normalizePreferences({colorMode:'theme',colorSaturation:20,colorBrightness:150}));
+ const changes=diffAppearance(normalizePreferences({colorMode:'custom'}),normalizePreferences({colorMode:'theme',colorSaturation:20,colorBrightness:150}));
  assert.deepEqual(changes,[
   {path:'colorMode',before:'custom',after:'theme'},
   {path:'colorSaturation',before:'100',after:'20'},
@@ -75,7 +75,7 @@ test('unsaved appearance changes include color mode and saturation',()=>{
 
 test('theme mode maps saved filled layouts to outline without changing saved layout IDs',()=>{
  for(const layoutVariant of LAYOUT_VARIANTS){
-  const original=normalizePreferences({layoutVariant});
+  const original=normalizePreferences({colorMode:'custom',layoutVariant});
   const theme={...original,colorMode:'theme'};
   assert.equal(hostListLayout(layoutVariant,'theme'),layoutVariant==='bare'?'bare':'outline');
   for(const value of listBadgeValues(info,theme,'')){
@@ -112,7 +112,7 @@ test('brightness interpolates opaque colors toward black or white with identity 
 
 test('brightness follows saturation for every palette and custom accent, including monochrome',()=>{
  for(const palettePreset of PALETTE_PRESETS){
-  const prefs=normalizePreferences({palettePreset,colorSaturation:50,colorBrightness:150,sourceConfig:JSON.stringify({colors:{host:'#ff0000'}})});
+  const prefs=normalizePreferences({colorMode:'custom',palettePreset,colorSaturation:50,colorBrightness:150,sourceConfig:JSON.stringify({colors:{host:'#ff0000'}})});
   const palette=palettePreset==='monochrome'?PALETTES.monochrome.source.host:'#ff0000';
   const values=listBadgeValues(info,prefs,'');
   assert.equal(values[0].color,withColorBrightness(withColorSaturation(palette,50),150));
