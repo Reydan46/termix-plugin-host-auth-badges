@@ -2,7 +2,7 @@
 
 Defaults: **Outline**, **Termix colors**, and **Method: text only**. Saved choices are preserved.
 
-Icon-only parts keep the selected Outline or Filled style; a space replaces the hidden text. Bare icons remain unframed.
+Icon-only parts keep the selected Outline or Filled style; a zero-width space replaces hidden text to preserve line height without adding label width. The native icon/text gap remains. Bare icons remain unframed.
 
 **English** · [Русский](README.ru.md)
 
@@ -19,7 +19,7 @@ The badges only summarize what Termix reports. They never test a login, read sec
 - Enabled per user, folder or host.
 - English and Russian interface.
 
-Requires Termix 26.11.3 or newer. The designer restores 104 icons, per-category colors and 18 palettes. Choose unframed text, outline or filled badges. All 12 saved layout IDs are preserved and mapped to the nearest native style. Termix controls size and position and adjusts colors for the theme, so the preview is approximate; size and position controls remain hidden.
+Requires Termix 26.11.3 or newer. The designer restores 104 icons, per-category colors and 18 palettes. Choose unframed text, outline or filled badges. All 12 saved layout IDs are preserved and mapped to the nearest native style. Termix controls size and position and adjusts colors for the theme. The preview uses the same native renderer as host rows; size and position controls remain hidden.
 
 Choose **Termix colors** to keep standard borders and a transparent background, or **Palette** to use a palette and category overrides. Color mode and palette are grouped together; optional **Color saturation** and **Color brightness** are under **Additional color correction**, with a reset to the original colors. Saturation reduces colors to grayscale at 0%; brightness darkens or lightens colors (100% is unchanged). Neither controls opacity. Termix colors hide unused palette controls and show neutral category icons. Filled is disabled with Termix colors; a saved Filled style displays as Outline without losing the saved selection. Badge height and border/text/background colors cannot be controlled separately through the API.
 

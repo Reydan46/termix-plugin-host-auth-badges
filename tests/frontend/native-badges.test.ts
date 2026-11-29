@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, waitFor, fireEvent, within } from '@testing-library/react';
+import { cleanup, waitFor, fireEvent, within, render } from '@testing-library/react';
+import { createElement } from 'react';
+import { NativeBadgePreview } from '../../src/frontend/nativePreview';
+import { normalizePreferences } from '../../src/frontend/preferences';
 import { renderWithApp, type RenderedPluginApp } from '@termix-ssh/plugin-sdk/testing';
 import manifest from '../../manifest.json';
 import locales from '../../locales/en.json';
@@ -73,12 +76,20 @@ describe('native host badge data',()=>{
     }));
     await waitFor(()=>expect(element.querySelectorAll('[data-data-badge]')).toHaveLength(1));
     const label=element.querySelector('[data-data-badge]');
-    expect(label?.textContent).toBe(layoutVariant==='bare'?'KEY':' ');
+    expect(label?.textContent).toBe(layoutVariant==='bare'?'KEY':'\u200b');
     expect(label?.classList.contains('sr-only')).toBe(layoutVariant==='bare');
     expect(label?.parentElement?.classList.contains('border')).toBe(layoutVariant!=='bare');
     if(layoutVariant==='pill')expect(label?.parentElement?.style.backgroundColor).toContain('85%');
     expect(label?.parentElement?.title).toContain('SSH key');
     expect(element.querySelector('svg.lucide-key-round')).not.toBeNull();
+    const preview=render(createElement(NativeBadgePreview,{
+      info:{source:'host',method:'key',uncertain:false,reason:'host-auth-type'},t:key=>key,
+      preferences:normalizePreferences({layoutVariant,colorMode:'custom',sourceConfig:JSON.stringify({enabled:false}),methodConfig:JSON.stringify({showIcon:true,showLabel:false})}),
+    })).container;
+    const previewLabel=preview.querySelector('[data-data-badge]');
+    expect(previewLabel?.parentElement?.className).toBe(label?.parentElement?.className);
+    expect(preview.querySelector('svg')?.getAttribute('class')).toBe(element.querySelector('svg')?.getAttribute('class'));
+    expect(preview.querySelector('svg')?.getAttribute('style')).toBe(element.querySelector('svg')?.getAttribute('style'));
   });
 
   it('draws bare layouts as text and suppresses disabled hosts',async()=>{
@@ -163,11 +174,11 @@ describe('native host badge data',()=>{
     expect(element.querySelector('.ha-label-input')?.hasAttribute('disabled')).toBe(false);
     const preview=element.querySelector(`section[aria-label="${locales.ui.preview}"] .ha-disclosure-toggle`)!;
     fireEvent.click(preview);
-    const part=element.querySelector<HTMLElement>('[data-ha-native-variant="outline"]')!;
+    const part=element.querySelector<HTMLElement>('[data-host-auth-preview-panel] [data-data-badge]')?.parentElement!;
     expect(part).not.toBeNull();
-    expect(part.style.borderColor).toBe('var(--border)');
-    expect(part.style.background).toBe('transparent');
-    expect(part.style.color).toBe('var(--foreground)');
+    expect(part.classList.contains('border-border')).toBe(true);
+    expect(part.classList.contains('text-foreground')).toBe(true);
+    expect(part.style.background).toBe('');
     expect(element.innerHTML).not.toContain('undefined 75%');
   });
 

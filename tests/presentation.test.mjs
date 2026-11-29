@@ -61,7 +61,7 @@ test('native icon-only badges preserve the selected frame even for a blank custo
  assert.equal(values.length,2);
  for(const [index,label] of ['CRED','KEY'].entries()){
   assert.equal(values[index].shape,'badge');assert.equal(values[index].variant,layoutVariant==='bare'?'icon':layoutVariant==='outline'?'outline':'filled');
-  assert.equal(values[index].label,layoutVariant==='bare'?label:' ');assert.ok(values[index].icon);assert.equal(values[index].tooltip,'details');
+  assert.equal(values[index].label,layoutVariant==='bare'?label:'\u200b');assert.ok(values[index].icon);assert.equal(values[index].tooltip,'details');
  }
  }
  const hidden={...prefs,sourceConfig:{...prefs.sourceConfig,showIcon:false},methodConfig:{...prefs.methodConfig,showIcon:false}};

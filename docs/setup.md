@@ -22,7 +22,7 @@ Use a test Termix instance.
 3. Shared hosts: with two accounts check the recipient's own credential, a folder credential and hosts the owner shares nothing for.
 4. Desktop app: check synced hosts and a read-only shared copy.
 5. Switch accounts and check that no badge keeps the previous account's data.
-6. On Termix 26.11.3+, check unframed, outline and filled styles, all palettes, custom icons/colors and icon-only parts in both themes, a disabled plugin and Save/Cancel. Size and position belong to Termix; the preview is approximate. Check that old layouts use the closest native style.
+6. On Termix 26.11.3+, check unframed, outline and filled styles, all palettes, custom icons/colors and icon-only parts in both themes, a disabled plugin and Save/Cancel. Preview and host rows use the same native renderer. Compare icon size and framed icon-only/text badge heights: the zero-width space keeps a text line box, while Termix's icon/text gap remains. Size and position belong to Termix. Check that old layouts use the closest native style.
 7. Switch between Termix colors and Palette; confirm standard theme borders/backgrounds return, palette controls are hidden, category editor icons are neutral, Filled is disabled and keyboard/wheel layout navigation skips it. A saved Filled layout must display as Outline and return when Palette is selected. Open Additional color correction (collapsed initially), check saturation at 0%, 50% and 100%, and brightness at 0%, 100% and 200%. Reset color correction must restore both to 100% while preserving palette and category overrides. Save/reopen user, folder and host settings, and verify inheritance and preview in both themes.
 
 ## Resetting overrides

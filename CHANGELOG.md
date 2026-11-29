@@ -5,13 +5,13 @@
 ### Added
 
 - Restored the 104-icon picker, per-category colors, 18 palettes and icon-only badges using Termix 26.11.3 native data values (SDK 2.11).
-- Three native styles: unframed text, outline and filled badges, with an approximate preview of what Termix draws.
+- Three native styles: unframed text, outline and filled badges, previewed with the same native renderer as host rows.
 - A Termix colors mode that restores standard native borders and backgrounds without discarding saved palette and per-category colors.
 - Palette saturation (0-100%) and brightness (0-200%) controls, available at user, folder and host levels. These do not control fill opacity.
 
 ### Changed
 
-- Icon-only parts retain Outline or Filled using a space label; bare icons remain unframed.
+- Icon-only parts retain Outline or Filled using a zero-width space label to preserve text line height without adding label width; bare icons remain unframed. Termix still adds its icon/text gap.
 - New and reset settings default to Outline, Termix colors and text-only Method. Explicit saved choices are preserved.
 - Grouped color mode and palette controls; optional saturation and brightness are collapsed under Additional color correction with a dedicated reset. Termix colors hide unused palette controls and use neutral category editor icons.
 - Requires Termix 26.11.3 or newer. Existing setting keys, icons and all 12 saved layout IDs remain compatible; older layouts render using the nearest native style.

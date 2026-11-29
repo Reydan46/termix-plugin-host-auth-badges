@@ -22,7 +22,7 @@ export function badgeLabels(info:AuthInfo,prefs:DisplayPreferences){
   return {source,method};
 }
 
-/** Plain data shared by the shell and the approximate settings preview. */
+/** Plain data shared by the shell and the settings preview. */
 export function listBadgeValues(info:AuthInfo,prefs:DisplayPreferences,tooltip:string):DataValue[]{
   const content=badgeLabels(info,prefs);
   if(!content)return [];
@@ -36,10 +36,10 @@ export function listBadgeValues(info:AuthInfo,prefs:DisplayPreferences,tooltip:s
       ?{tone:kind==='source'?'default' as const:'muted' as const}
       :{color:withColorBrightness(withColorSaturation(effectiveColor(prefs.palettePreset,kind,part.value,part.color),prefs.colorSaturation),prefs.colorBrightness)};
     const common={...(icon?{icon}:{}),...coloring,tooltip};
-    // The shell rejects an empty label but accepts a space, preserving the frame
+    // The shell rejects an empty label but accepts a zero-width space, preserving the frame
     // when the user hides the text. Bare icons keep a meaningful hidden label.
     if(!part.text&&icon){
-      out.push({shape:'badge',label:layout==='bare'?(SHORT_LABELS[kind][part.value]??'?'):' ',
+      out.push({shape:'badge',label:layout==='bare'?(SHORT_LABELS[kind][part.value]??'?'):'\u200b',
         variant:layout==='bare'?'icon':layout==='outline'?'outline':'filled',...common});
     }else if(part.text){
       out.push(layout==='bare'
