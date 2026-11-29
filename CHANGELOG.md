@@ -12,6 +12,8 @@
 
 ### Changed
 
+- Updated the SDK's Swagger build dependency to patched glob/minimatch releases through a scoped override; the plugin SDK stays on 2.11.
+- Matched release workflow options to the shared registry workflow and clarified how to add an update without removing earlier registry versions.
 - Icon-only parts retain Outline or Filled using a zero-width space label to preserve text line height without adding label width; bare icons remain unframed. Termix still adds its icon/text gap.
 - New and reset settings default to Outline, Termix colors and text-only Method. Explicit saved choices are preserved.
 - Grouped color mode and palette controls; optional saturation and brightness are collapsed under Additional color correction with a dedicated reset. Termix colors hide unused palette controls and use neutral category editor icons.

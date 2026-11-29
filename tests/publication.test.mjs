@@ -33,6 +33,7 @@ test('official shared CI, SDK Vitest adapter and release workflow are prepared',
  assert.match(release,/id-token:\s*write/);
  assert.match(release,/attestations:\s*write/);
  assert.match(release,/dry-run/);
+ assert.doesNotMatch(release,/\boverwrite\b/, 'the shared workflow accepts only release and dry-run');
  assert.match(source('vitest.config.ts'),/pluginVitestConfig\(import\.meta\.url\)/);
  const sdkBridge=source('tests/backend/node-regressions.test.ts');
  assert.match(sdkBridge,/from ['"]vitest['"]/);

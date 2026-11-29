@@ -19,12 +19,17 @@ npm run pack
 
 `package-lock.json` is committed and must be regenerated only by a real `npm install`. The manifest, `package.json`, the newest `CHANGELOG.md` section and the Git tag must all carry the same version.
 
+Use the Node major from `.nvmrc` (24), as the shared CI does. The shared supply-chain action also lints the lockfile (npm registry, HTTPS and SHA-512 integrity) and runs OSV Scanner. Run `npm audit` locally as an additional check. A scoped `overrides` entry updates the SDK's Swagger dependency to patched glob/minimatch releases without changing the SDK version; keep the real lockfile in sync.
+
+English and Russian translations must have matching, non-empty keys. `npm test` checks locale parity, manifest labels, metadata, stable icon IDs and workflow wiring; `test:sdk` additionally checks native rendering and the settings editors. This project intentionally has no Prettier/format script: do not reformat `src/` or `tests/`, because source-matching tests depend on their formatting. There are no backend routes, sockets or database tables, so an authorization matrix and database migrations are not required for this plugin.
+
 ## 3. Test in installed Termix
 
 Unit tests cannot validate all SDK semantics. Before a release, check in a real Termix:
 
 - `SOURCE` and `METHOD` on password, key, both, agent, custom and unknown SSH hosts, and on RDP hosts with SSH off.
 - Palette swatches against real host badges, and all Layouts in desktop and web.
+- Different Source and Method layouts, icon-only badges and their tooltips, and matching sizes in settings preview and host rows. Termix's fixed icon/text gap can leave an icon-only framed badge slightly off-center; a Lucide icon cannot be embedded in the plain-text label.
 - Host → Folder → User → Server inheritance, and that Save applies the changes.
 - That clearing each override with `setValue(field, null)` restores inheritance. The public custom settings SDK does not document this as a native inherit action, so it must be confirmed, not assumed.
 - Host Icons enabled, a shared host with two accounts, and the list scrolled far outside the viewport.
@@ -36,15 +41,12 @@ Push the first release as one commit to `main` and `dev-1.0.0` (later releases: 
 
 ## 5. Submit to Termix-Registry
 
-After a successful release, fork `https://github.com/Termix-SSH/Termix-Registry` and add `community/plugins/host-auth-badges.json` with the released version and the SHA-256 from that run:
+After a successful release, fork `https://github.com/Termix-SSH/Termix-Registry` and edit the existing `community/plugins/host-auth-badges.json`. Prepend the new entry to its `versions` array using the SHA-256 from the release run; retain every existing version, the repository, schema and maintainer fields. The new entry for this release is:
 
 ```json
 {
-  "$schema": "../../community-submission-schema.json",
-  "id": "host-auth-badges",
-  "repository": "https://github.com/Reydan46/termix-plugin-host-auth-badges",
-  "maintainers": ["Reydan46"],
-  "versions": [{ "version": "1.0.0", "sha256": "<SHA-256 from the release run>" }]
+  "version": "1.2.0",
+  "sha256": "<SHA-256 from the release run>"
 }
 ```
 
