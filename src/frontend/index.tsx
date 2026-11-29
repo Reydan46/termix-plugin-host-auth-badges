@@ -8,7 +8,7 @@ import { createCredentialStore } from "./store";
 import { createPreferenceStore, normalizePreferences, resolveForHost } from "./preferences";
 import { listBadgeValues } from "./presentation";
 import { BadgeDesigner, CompositionHostOverride } from "./designer";
-import { createInheritanceController } from "./inheritance";
+import { canInheritAppearance, createInheritanceController } from "./inheritance";
 import { InheritanceDialogLayer } from "./inheritDialog";
 import "./badge.css";
 
@@ -77,10 +77,16 @@ export function activate(app: TermixApp): void {
   }
   app.registerSettingsComponent("auth-badge-designer", LiveBadgeDesigner);
   app.registerSettingsComponent("auth-badge-composition-override", CompositionHostOverride);
-  app.registerHostContextMenuItem({
-    id:'inherit-appearance',titleKey:'ui.inheritMenu',
-    when:host=>Number.isSafeInteger(Number(host.id))&&Number(host.id)>0&&!host.sharedCopy&&!host.isShared&&!host.quickConnectLogin,
-    run:host=>inheritance.open(host),
+  const inheritAction='host-auth-badges.inherit-appearance';
+  app.registerAction(inheritAction,(host:PluginHostRecord)=>{
+    if(canInheritAppearance(host))inheritance.open(host);
+  },{private:true});
+  app.registerHostEditorToolbarItem({
+    id:'inherit-appearance',when:canInheritAppearance,
+    useValue:()=>{
+      const {t}=useTranslation();
+      return {shape:'badge',label:t('ui.inheritAction'),icon:'RotateCcw',variant:'outline',actionId:inheritAction};
+    },
   });
   function InheritanceOverlay(){
     return <InheritanceDialogLayer controller={inheritance} reset={async(hostId,keys)=>{
@@ -89,7 +95,7 @@ export function activate(app: TermixApp): void {
     }}/>;
   }
   app.registerSlotContribution('shell.overlay',{
-    actionId:'host-auth-badges.inheritance',titleKey:'ui.inheritMenu',kind:'component',component:InheritanceOverlay,
+    actionId:'host-auth-badges.inheritance',titleKey:'ui.inheritAction',kind:'component',component:InheritanceOverlay,
   });
   app.registerSlotContribution("shell.overlay", {
     actionId: "host-auth-badges.metadata-sync", titleKey: "plugin.name",

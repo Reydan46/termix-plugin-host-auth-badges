@@ -7,7 +7,7 @@ import { InheritanceDialogLayer } from '../../src/frontend/inheritDialog';
 import manifest from '../../manifest.json';
 import locales from '../../locales/en.json';
 import { notifyHostsChanged } from '@termix-ssh/plugin-sdk/frontend';
-import type { HostContextMenuItemContribution, PluginHostRecord } from '@termix-ssh/plugin-sdk/frontend';
+import type { HostEditorToolbarItemContribution, PluginHostRecord } from '@termix-ssh/plugin-sdk/frontend';
 import * as plugin from '../../src/frontend';
 
 vi.mock('@termix-ssh/plugin-sdk/frontend',async original=>({
@@ -47,21 +47,25 @@ it('cancels without writing',async()=>{
   await waitFor(()=>expect(within(element).queryByRole('dialog')).toBeNull());
   expect(reset).not.toHaveBeenCalled();
 });
-it('connects the registered host menu and background overlay to the plugin API',async()=>{
-  let menu!:HostContextMenuItemContribution;
+it('connects the host editor footer and background overlay to the plugin API',async()=>{
+  let item!:HostEditorToolbarItemContribution;
   const post=vi.fn().mockResolvedValue({data:{values:{}}});
   app=await renderWithApp({activate(sdk){
-    const register=sdk.registerHostContextMenuItem.bind(sdk);
-    vi.spyOn(sdk,'registerHostContextMenuItem').mockImplementation(item=>{menu=item;return register(item);});
+    const register=sdk.registerHostEditorToolbarItem.bind(sdk);
+    vi.spyOn(sdk,'registerHostEditorToolbarItem').mockImplementation(value=>{item=value;return register(value);});
+    const menu=vi.spyOn(sdk,'registerHostContextMenuItem');
     vi.spyOn(sdk.api,'post').mockImplementation(post);
     plugin.activate(sdk);
+    expect(menu).not.toHaveBeenCalled();
   }},{manifest:manifest as never,locales});
   const host={id:'42',name:'server'} as PluginHostRecord;
-  expect(menu.when(host)).toBe(true);
+  expect(item.when(host)).toBe(true);
   for(const extra of [{sharedCopy:true},{isShared:true},{quickConnectLogin:true},{id:'invalid'}])
-    expect(menu.when({...host,...extra} as never)).toBe(false);
+    expect(item.when({...host,...extra} as never)).toBe(false);
   const element=app.renderSlot('shell.overlay');
-  act(()=>menu.run(host,app!.app.shell));
+  const toolbar=app.renderHostItems('toolbar',host as unknown as Record<string,unknown>);
+  await waitFor(()=>expect(within(toolbar).getByRole('button',{name:locales.ui.inheritAction})).toBeTruthy());
+  fireEvent.click(within(toolbar).getByRole('button',{name:locales.ui.inheritAction}));
   await waitFor(()=>expect(within(element).getByRole('dialog')).toBeTruthy());
   expect(post).not.toHaveBeenCalled();
   fireEvent.click(within(element).getByRole('button',{name:locales.ui.inheritConfirm}));
