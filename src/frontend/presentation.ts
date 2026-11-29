@@ -1,5 +1,5 @@
 import type { DataValue } from '@termix-ssh/plugin-sdk/frontend';
-import { SHORT_LABELS, effectiveColor, hostListLayout, withColorSaturation } from './design.ts';
+import { SHORT_LABELS, effectiveColor, hostListLayout, withColorSaturation, withColorBrightness } from './design.ts';
 import { iconFor,type PartAppearance,type PartKind } from './appearance.ts';
 import type { IconName } from './icons.ts';
 import { getIcon } from './icons.ts';
@@ -26,7 +26,7 @@ export function badgeLabels(info:AuthInfo,prefs:DisplayPreferences){
 export function listBadgeValues(info:AuthInfo,prefs:DisplayPreferences,tooltip:string):DataValue[]{
   const content=badgeLabels(info,prefs);
   if(!content)return [];
-  const layout=hostListLayout(prefs.layoutVariant);
+  const layout=hostListLayout(prefs.layoutVariant,prefs.colorMode);
   const out:DataValue[]=[];
   for(const kind of ['source','method'] as const){
     const part=content[kind];
@@ -34,7 +34,7 @@ export function listBadgeValues(info:AuthInfo,prefs:DisplayPreferences,tooltip:s
     const icon=part.icon==='none'?undefined:getIcon(part.icon)?.lucide;
     const coloring=prefs.colorMode==='theme'
       ?{tone:kind==='source'?'default' as const:'muted' as const}
-      :{color:withColorSaturation(effectiveColor(prefs.palettePreset,kind,part.value,part.color),prefs.colorSaturation)};
+      :{color:withColorBrightness(withColorSaturation(effectiveColor(prefs.palettePreset,kind,part.value,part.color),prefs.colorSaturation),prefs.colorBrightness)};
     const common={...(icon?{icon}:{}),...coloring,tooltip};
     // Empty text is rejected by the shell. An icon badge needs a nonempty label
     // even when the user intentionally hides or clears the visible text.

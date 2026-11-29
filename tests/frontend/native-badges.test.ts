@@ -118,15 +118,19 @@ describe('native host badge data',()=>{
     const slider=controls.getByRole('slider',{name:locales.ui.colorSaturation});
     fireEvent.change(slider,{target:{value:'25'}});
     expect(setValue).toHaveBeenCalledWith('colorSaturation',25);
+    fireEvent.change(controls.getByRole('slider',{name:locales.ui.colorBrightness}),{target:{value:'150'}});
+    expect(setValue).toHaveBeenCalledWith('colorBrightness',150);
     fireEvent.click(controls.getByRole('button',{name:locales.ui.resetAppearance}));
     expect(setValue).toHaveBeenCalledWith('colorMode','custom');
     expect(setValue).toHaveBeenCalledWith('colorSaturation',100);
+    expect(setValue).toHaveBeenCalledWith('colorBrightness',100);
   });
 
   it('theme settings retain icon and label editing and preview standard native colors',async()=>{
     const runtime=await start();
     const element=runtime.renderSettingsComponent('auth-badge-designer',{values:{colorMode:'theme',layoutVariant:'pill'},setValue:vi.fn(),running:true});
     expect(within(element).getByRole('slider',{name:locales.ui.colorSaturation}).hasAttribute('disabled')).toBe(true);
+    expect(within(element).getByRole('slider',{name:locales.ui.colorBrightness}).hasAttribute('disabled')).toBe(true);
     expect(Array.from(element.querySelectorAll('.ha-palette-choice')).every(button=>button.hasAttribute('disabled'))).toBe(true);
     const advanced=element.querySelector(`section[aria-label="${locales.ui.advancedTitle}"] .ha-disclosure-toggle`)!;
     fireEvent.click(advanced);
@@ -141,5 +145,41 @@ describe('native host badge data',()=>{
     expect(part.style.background).toBe('transparent');
     expect(part.style.color).toBe('var(--foreground)');
     expect(element.innerHTML).not.toContain('undefined 75%');
+  });
+
+  it('disables Filled in theme mode and skips it in keyboard and wheel navigation',async()=>{
+    const runtime=await start();
+    const setValue=vi.fn();
+    const values={colorMode:'theme',layoutVariant:'pill'};
+    const element=runtime.renderSettingsComponent('auth-badge-designer',{values,setValue,running:true});
+    const pill=element.querySelector<HTMLButtonElement>('[data-ha-picker-item="pill"]')!;
+    const outline=element.querySelector<HTMLButtonElement>('[data-ha-picker-item="outline"]')!;
+    const rail=element.querySelector('.ha-layout-choices')!;
+    expect(pill.disabled).toBe(true);
+    expect(pill.title).toBe(locales.ui.filledUnavailable);
+    expect(pill.getAttribute('aria-pressed')).toBe('false');
+    expect(outline.getAttribute('aria-pressed')).toBe('true');
+    expect(setValue).not.toHaveBeenCalled();
+    fireEvent.keyDown(rail,{key:'ArrowRight'});
+    fireEvent.keyDown(rail,{key:'ArrowLeft'});
+    expect(setValue.mock.calls).toEqual([['layoutVariant','bare'],['layoutVariant','bare']]);
+    setValue.mockClear();
+    for(let i=0;i<4;i++)fireEvent.wheel(rail,{deltaY:120});
+    expect(setValue.mock.calls).toEqual([['layoutVariant','bare'],['layoutVariant','outline'],['layoutVariant','bare'],['layoutVariant','outline']]);
+    expect(values.layoutVariant).toBe('pill');
+    const restored=runtime.renderSettingsComponent('auth-badge-designer',{values:{...values,colorMode:'custom'},setValue:vi.fn(),running:true});
+    const restoredPill=restored.querySelector<HTMLButtonElement>('[data-ha-picker-item="pill"]')!;
+    expect(restoredPill.disabled).toBe(false);
+    expect(restoredPill.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('passes adjusted brightness to the actual SDK renderer',async()=>{
+    const runtime=await start();
+    const element=runtime.renderHostItems('badge',host({
+      compositionOverride:JSON.stringify({layoutVariant:'outline',colorBrightness:50}),
+      sourceOverride:JSON.stringify({colors:{host:'#204060'}}),
+    }));
+    await waitFor(()=>expect(element.querySelectorAll('[data-data-badge]')).toHaveLength(2));
+    expect(element.querySelector('[data-data-badge]')?.parentElement?.style.borderColor).toContain('rgb(16, 32, 48)');
   });
 });

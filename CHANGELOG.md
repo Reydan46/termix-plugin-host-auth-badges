@@ -1,27 +1,19 @@
 # Changelog
 
-## 1.3.0
-
-### Added
-
-- A Termix colors mode that restores standard native borders and backgrounds without discarding saved palette and per-category colors.
-- A custom color saturation control (0-100%), available at user, folder and host levels, with an updated preview. Saturation does not control fill opacity.
-
-### Changed
-
-- Existing installations keep their custom colors at full saturation. Badge height and separate border/background colors remain controlled by Termix.
-
 ## 1.2.0
 
 ### Added
 
 - Restored the 104-icon picker, per-category colors, 18 palettes and icon-only badges using Termix 26.11.3 native data values (SDK 2.11).
 - Three native styles: unframed text, outline and filled badges, with an approximate preview of what Termix draws.
+- A Termix colors mode that restores standard native borders and backgrounds without discarding saved palette and per-category colors.
+- Palette saturation (0-100%) and brightness (0-200%) controls, available at user, folder and host levels. These do not control fill opacity.
 
 ### Changed
 
 - Requires Termix 26.11.3 or newer. Existing setting keys, icons and all 12 saved layout IDs remain compatible; older layouts render using the nearest native style.
-- Size and position controls remain hidden because Termix owns them. Colors are adjusted by Termix for the active theme.
+- Filled is unavailable in Termix colors mode; saved filled layouts display as Outline until palette colors are selected again.
+- Size and position controls remain hidden because Termix owns them. Palette colors are adjusted by Termix for the active theme; text, border and background cannot be colored independently.
 
 ## 1.1.0
 

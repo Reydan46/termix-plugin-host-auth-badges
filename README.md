@@ -17,7 +17,7 @@ The badges only summarize what Termix reports. They never test a login, read sec
 
 Requires Termix 26.11.3 or newer. The designer restores 104 icons, per-category colors and 18 palettes. Choose unframed text, outline or filled badges. All 12 saved layout IDs are preserved and mapped to the nearest native style. Termix controls size and position and adjusts colors for the theme, so the preview is approximate; size and position controls remain hidden.
 
-Choose **Termix colors** to keep standard borders and backgrounds, or **Custom colors** to use a palette and category overrides. **Color saturation** reduces custom color saturation from 100% to grayscale at 0%; it does not change opacity. Termix colors render Filled like Outline. Badge height and border/text/background colors cannot be controlled separately through the API.
+Choose **Termix colors** to keep standard borders and a transparent background, or **Palette** to use a palette and category overrides. **Color saturation** reduces saturation from 100% to grayscale at 0%; **Color brightness** darkens or lightens colors (100% is unchanged). Neither controls opacity. Filled is disabled with Termix colors; a saved Filled style displays as Outline without losing the saved selection. Badge height and border/text/background colors cannot be controlled separately through the API.
 
 ## Install
 
@@ -25,9 +25,9 @@ In Termix open Plugins, find Host Auth Badges in the community registry and inst
 
 ## Settings
 
-User settings: `enabled`, `position`, `textSize`, `iconSize`, `sourceConfig`, `methodConfig`, `layoutVariant`, `palettePreset`, `colorMode`, `colorSaturation`.
+User settings: `enabled`, `position`, `textSize`, `iconSize`, `sourceConfig`, `methodConfig`, `layoutVariant`, `palettePreset`, `colorMode`, `colorSaturation`, `colorBrightness`.
 
-Hosts and folders can override the look with three fields: `compositionOverride` (layout, palette, color mode, saturation, sizes, position, enabled), `sourceOverride` and `methodOverride`. The order is Host, folder, parent folders, user, server, plugin defaults. Changes on a host or folder reach the real host list after Save.
+Hosts and folders can override the look with three fields: `compositionOverride` (layout, palette, color mode, saturation, brightness, sizes, position, enabled), `sourceOverride` and `methodOverride`. The order is Host, folder, parent folders, user, server, plugin defaults. Changes on a host or folder reach the real host list after Save.
 
 ## How a badge is decided
 

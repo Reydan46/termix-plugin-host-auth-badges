@@ -12,6 +12,7 @@ export interface DisplayPreferences {
   palettePreset: PalettePreset;
   colorMode: ColorMode;
   colorSaturation: number;
+  colorBrightness: number;
   sourceConfig: PartAppearance;
   methodConfig: PartAppearance;
 }
@@ -27,6 +28,7 @@ export function normalizePreferences(values:Record<string,unknown>):DisplayPrefe
     palettePreset:normalizedPalette(values.palettePreset),
     colorMode:values.colorMode==="theme"?"theme":"custom",
     colorSaturation:bound(values.colorSaturation,0,100,100),
+    colorBrightness:bound(values.colorBrightness,0,200,100),
     sourceConfig:resolvePart("source",values.sourceConfig,undefined),
     methodConfig:resolvePart("method",values.methodConfig,undefined),
   };
@@ -83,6 +85,7 @@ export function resolveForHost(base:DisplayPreferences,pluginSettings:unknown):D
     palettePreset:composition.palettePreset===undefined?base.palettePreset:normalizedPalette(composition.palettePreset),
     colorMode:composition.colorMode==="theme"?"theme":composition.colorMode==="custom"?"custom":base.colorMode,
     colorSaturation:bound(composition.colorSaturation,0,100,base.colorSaturation),
+    colorBrightness:bound(composition.colorBrightness,0,200,base.colorBrightness),
     sourceConfig:hasSource?readPart(input.sourceOverride,"source",base.sourceConfig):base.sourceConfig,
     methodConfig:hasMethod?readPart(input.methodOverride,"method",base.methodConfig):base.methodConfig,
   };

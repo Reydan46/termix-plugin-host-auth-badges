@@ -50,11 +50,15 @@
     },
     "colorMode": {
       "label": "Badge colors",
-      "description": "Use standard Termix colors or custom palette and category colors."
+      "description": "Use standard Termix colors or a palette and per-category colors."
     },
     "colorSaturation": {
       "label": "Color saturation (%)",
       "description": "Reduce the saturation of custom colors. This does not change fill opacity."
+    },
+    "colorBrightness": {
+      "label": "Color brightness (%)",
+      "description": "Darken or lighten palette colors. 100% keeps the original brightness."
     }
   },
   "method": {
@@ -202,9 +206,11 @@
     "colorMode": "Badge colors",
     "colorModes": {
       "theme": "Termix colors",
-      "custom": "Custom colors"
+      "custom": "Palette"
     },
     "colorSaturation": "Color saturation",
-    "nativeColorHelp": "Termix colors keep the standard border and background; Filled then looks like Outline. Saturation softens custom colors, not fill opacity. Termix fixes badge height and ties border, text and background colors together."
+    "nativeColorHelp": "Saturation changes color intensity; brightness darkens or lightens palette colors. These do not control fill opacity. Termix colors use separate standard text and border colors with a transparent background. Palette mode ties text, border and background to one color; badge height is fixed by Termix.",
+    "colorBrightness": "Color brightness",
+    "filledUnavailable": "Filled requires palette colors. Termix colors use the standard outline."
   }
 }

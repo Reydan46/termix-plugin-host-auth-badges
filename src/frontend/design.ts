@@ -10,9 +10,9 @@ export type LayoutVariant = (typeof LAYOUT_VARIANTS)[number];
 /** The shell supports three styles; keep all saved layout IDs compatible. */
 export const HOST_LIST_LAYOUTS = ['bare', 'outline', 'pill'] as const;
 export type HostListLayout = (typeof HOST_LIST_LAYOUTS)[number];
-export function hostListLayout(layout:LayoutVariant):HostListLayout {
+export function hostListLayout(layout:LayoutVariant,colorMode:'custom'|'theme'='custom'):HostListLayout {
   if(layout==='bare')return 'bare';
-  if(['outline','joined','joined-flat','separate','unified'].includes(layout))return 'outline';
+  if(colorMode==='theme'||['outline','joined','joined-flat','separate','unified'].includes(layout))return 'outline';
   return 'pill';
 }
 export function normalizedLayout(value:unknown):LayoutVariant {
@@ -125,6 +125,16 @@ export function withColorSaturation(color:string,saturation:number):string {
   const rgb=[1,3,5].map(index=>parseInt(color.slice(index,index+2),16));
   const gray=rgb[0]!*0.2126+rgb[1]!*0.7152+rgb[2]!*0.0722;
   return '#'+rgb.map(channel=>Math.round(gray+(channel-gray)*amount).toString(16).padStart(2,'0')).join('');
+}
+/** Darken toward black below 100%, or brighten toward white above it, without alpha. */
+export function withColorBrightness(color:string,brightness:number):string {
+  const amount=Number.isFinite(brightness)?Math.max(0,Math.min(200,brightness))/100:1;
+  if(amount===1)return color;
+  return '#'+[1,3,5].map(index=>{
+    const channel=parseInt(color.slice(index,index+2),16);
+    const adjusted=amount<=1?channel*amount:channel+(255-channel)*(amount-1);
+    return Math.round(adjusted).toString(16).padStart(2,'0');
+  }).join('');
 }
 export function editableLabel(config:PartAppearance,kind:PartKind,key:string):string {
   return config.labels[key]??SHORT_LABELS[kind][key]??'?';

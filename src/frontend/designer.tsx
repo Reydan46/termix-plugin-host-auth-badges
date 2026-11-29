@@ -194,18 +194,20 @@ function IconDialog({selected,onSelect,onClose}:{selected:IconName;onSelect:(ico
 }
 function LayoutPicker({prefs,onSelect,disabled=false}:{prefs:DisplayPreferences;onSelect:(v:LayoutVariant)=>void;disabled?:boolean}){
   const {t}=useTranslation();
-  const active=hostListLayout(prefs.layoutVariant);
-  const rail=useWheelPicker(HOST_LIST_LAYOUTS,active,onSelect,disabled);
+  const active=hostListLayout(prefs.layoutVariant,prefs.colorMode);
+  const options:readonly LayoutVariant[]=prefs.colorMode==='theme'?HOST_LIST_LAYOUTS.filter(variant=>variant!=='pill'):HOST_LIST_LAYOUTS;
+  const rail=useWheelPicker(options,active,onSelect,disabled);
   return <div className="ha-layout-choices ha-choice-rail" ref={rail} role="group" aria-label={t('ui.layouts')}
     onKeyDown={event=>{
       if(disabled||!['ArrowLeft','ArrowRight'].includes(event.key))return;
       event.preventDefault();
       const direction=event.key==='ArrowRight'?1:-1;
-      const index=HOST_LIST_LAYOUTS.indexOf(active);
-      onSelect(HOST_LIST_LAYOUTS[(index+direction+HOST_LIST_LAYOUTS.length)%HOST_LIST_LAYOUTS.length]!);
+      const index=options.indexOf(active);
+      onSelect(options[(index+direction+options.length)%options.length]!);
     }}>
     {HOST_LIST_LAYOUTS.map(variant=><button key={variant} type="button" className="ha-layout-choice" data-active={active===variant}
-      data-ha-picker-item={variant} aria-pressed={active===variant} disabled={disabled} onClick={()=>onSelect(variant)}>
+      data-ha-picker-item={variant} aria-pressed={active===variant} disabled={disabled||(variant==='pill'&&prefs.colorMode==='theme')}
+      title={variant==='pill'&&prefs.colorMode==='theme'?t('ui.filledUnavailable'):undefined} onClick={()=>onSelect(variant)}>
       <span className="ha-layout-title">{t(`ui.layout.${variant}`)}</span>
       <LayoutSample prefs={prefs} style={variant}/>
     </button>)}
@@ -343,6 +345,8 @@ function AppearanceSettingsSections({prefs,running,onChange,onPartChange}:{
       <p className="ha-host-save-note">{t('ui.nativeColorHelp')}</p>
       <SizeControl label={t('ui.colorSaturation')} value={prefs.colorSaturation} min={0} max={100} disabled={!running||prefs.colorMode==='theme'}
         onChange={value=>set('colorSaturation',value)}/>
+      <SizeControl label={t('ui.colorBrightness')} value={prefs.colorBrightness} min={0} max={200} disabled={!running||prefs.colorMode==='theme'}
+        onChange={value=>set('colorBrightness',value)}/>
       <PalettePicker value={prefs.palettePreset} disabled={!running||prefs.colorMode==='theme'} onSelect={value=>set('palettePreset',value)}/>
       {HOST_LIST_GEOMETRY&&<div className="ha-size-grid">
         <SizeControl label={t('ui.textSize')} value={prefs.textSize} min={60} max={220} disabled={!running}
@@ -386,7 +390,7 @@ export function BadgeDesigner({values,setValue,running,onLiveChange,liveDirty=fa
     const path=change.path;
     const simple:Record<string,string>={
       enabled:'ui.enabled',position:'ui.position',layoutVariant:'ui.layouts',palettePreset:'ui.colors',
-      textSize:'ui.textSize',iconSize:'ui.iconSize',colorMode:'ui.colorMode',colorSaturation:'ui.colorSaturation',
+      textSize:'ui.textSize',iconSize:'ui.iconSize',colorMode:'ui.colorMode',colorSaturation:'ui.colorSaturation',colorBrightness:'ui.colorBrightness',
     };
     if(simple[path])return t(simple[path]);
     const fragments=path.split('.');
@@ -404,7 +408,7 @@ export function BadgeDesigner({values,setValue,running,onLiveChange,liveDirty=fa
     if(path==='palettePreset')return t(`ui.palettes.${value}`);
     if(path==='colorMode')return t(`ui.colorModes.${value}`);
     if(path==='position')return t(`ui.positions.${value}`);
-    if(path==='textSize'||path==='iconSize'||path==='colorSaturation')return `${value}%`;
+    if(path==='textSize'||path==='iconSize'||path==='colorSaturation'||path==='colorBrightness')return `${value}%`;
     return value||'-';
   };
   // Consolidate multi-key operations so Reset/Joined selection redraw all hosts once.
@@ -424,7 +428,7 @@ export function BadgeDesigner({values,setValue,running,onLiveChange,liveDirty=fa
     ['sourceConfig',serializePart(defaultsFor('source'),'source')],
     ['methodConfig',serializePart(defaultsFor('method'),'method')],
     ['palettePreset','catppuccin'], ['layoutVariant','bare'],
-    ['colorMode','custom'], ['colorSaturation',100],
+    ['colorMode','custom'], ['colorSaturation',100], ['colorBrightness',100],
     ['textSize',100], ['iconSize',100],
     ['position','after'],
   ]);
@@ -494,8 +498,8 @@ function HostInheritanceControls({effective,myDefaults,values,running,onClear}: 
   const groupKeys=HOST_GROUP_KEYS.filter(key=>HOST_LIST_STYLING||key!=='compositionOverride');
   const partSummary=(config:PartAppearance)=>[HOST_LIST_STYLING&&config.showIcon?t('ui.icon'):null,config.showLabel?t('ui.text'):null].filter(Boolean).join(' + ') || t('ui.hiddenPart');
   const compositionSummary=(prefs:DisplayPreferences)=>[
-    t(`ui.layout.${hostListLayout(prefs.layoutVariant)}`),t(`ui.colorModes.${prefs.colorMode}`),
-    ...(prefs.colorMode==='custom'?[t(`ui.palettes.${prefs.palettePreset}`),`${t('ui.colorSaturation')}: ${prefs.colorSaturation}%`]:[]),
+    t(`ui.layout.${hostListLayout(prefs.layoutVariant,prefs.colorMode)}`),t(`ui.colorModes.${prefs.colorMode}`),
+    ...(prefs.colorMode==='custom'?[t(`ui.palettes.${prefs.palettePreset}`),`${t('ui.colorSaturation')}: ${prefs.colorSaturation}%`,`${t('ui.colorBrightness')}: ${prefs.colorBrightness}%`]:[]),
   ].join(' · ');
   const summaries:Record<HostGroupKey,string>={
     compositionOverride:compositionSummary(effective),

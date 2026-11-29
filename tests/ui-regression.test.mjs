@@ -54,7 +54,7 @@ test('icon dialog keeps its focus and Escape effect stable across parent renders
 });
 
 test('wheel pickers and size sliders use native non-passive handlers that stop page scrolling',()=>{
- assert.match(designer,/useWheelPicker\(HOST_LIST_LAYOUTS,active/);
+ assert.match(designer,/useWheelPicker\(options,active/);
  assert.match(designer,/useWheelPicker\(PALETTE_PRESETS,value/);
  assert.match(designer,/addEventListener\('wheel',wheel,\{passive:false\}\)/);
  assert.match(designer,/const result=stepRange\(/);

@@ -10,7 +10,7 @@ const display=(value:unknown):string=>{
 export function diffAppearance(saved:DisplayPreferences,draft:DisplayPreferences):AppearanceChange[]{
   const changes:AppearanceChange[]=[];
   const add=(path:string,a:unknown,b:unknown)=>{if(a!==b)changes.push({path,before:display(a),after:display(b)});};
-  for(const key of ['enabled','position','layoutVariant','palettePreset','colorMode','colorSaturation','textSize','iconSize'] as const)
+  for(const key of ['enabled','position','layoutVariant','palettePreset','colorMode','colorSaturation','colorBrightness','textSize','iconSize'] as const)
     add(key,saved[key],draft[key]);
   for(const kind of ['sourceConfig','methodConfig'] as const){
     const before:PartAppearance=saved[kind],after:PartAppearance=draft[kind];

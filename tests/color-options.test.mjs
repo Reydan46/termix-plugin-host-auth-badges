@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizePreferences,resolveForHost} from '../src/frontend/preferences.ts';
-import {withColorSaturation,PALETTE_PRESETS,PALETTES} from '../src/frontend/design.ts';
+import {withColorSaturation,withColorBrightness,hostListLayout,LAYOUT_VARIANTS,PALETTE_PRESETS,PALETTES} from '../src/frontend/design.ts';
 import {listBadgeValues} from '../src/frontend/presentation.ts';
 import {diffAppearance} from '../src/frontend/changes.ts';
 
@@ -9,7 +9,7 @@ const info={source:'host',method:'key',uncertain:false,reason:'host-auth-type'};
 
 test('color defaults preserve existing custom rendering and clamp untrusted saturation',()=>{
  const defaults=normalizePreferences({});
- assert.equal(defaults.colorMode,'custom');assert.equal(defaults.colorSaturation,100);
+ assert.equal(defaults.colorMode,'custom');assert.equal(defaults.colorSaturation,100);assert.equal(defaults.colorBrightness,100);
  for(const input of [undefined,null,NaN,Infinity,'50'])assert.equal(normalizePreferences({colorSaturation:input}).colorSaturation,100);
  assert.equal(normalizePreferences({colorMode:'invalid'}).colorMode,'custom');
  assert.equal(normalizePreferences({colorSaturation:-1}).colorSaturation,0);
@@ -65,9 +65,60 @@ test('all palette and custom accents obey saturation while theme mode uses nativ
 });
 
 test('unsaved appearance changes include color mode and saturation',()=>{
- const changes=diffAppearance(normalizePreferences({}),normalizePreferences({colorMode:'theme',colorSaturation:20}));
+ const changes=diffAppearance(normalizePreferences({}),normalizePreferences({colorMode:'theme',colorSaturation:20,colorBrightness:150}));
  assert.deepEqual(changes,[
   {path:'colorMode',before:'custom',after:'theme'},
   {path:'colorSaturation',before:'100',after:'20'},
+  {path:'colorBrightness',before:'100',after:'150'},
  ]);
+});
+
+test('theme mode maps saved filled layouts to outline without changing saved layout IDs',()=>{
+ for(const layoutVariant of LAYOUT_VARIANTS){
+  const original=normalizePreferences({layoutVariant});
+  const theme={...original,colorMode:'theme'};
+  assert.equal(hostListLayout(layoutVariant,'theme'),layoutVariant==='bare'?'bare':'outline');
+  for(const value of listBadgeValues(info,theme,'')){
+   assert.equal(value.shape,layoutVariant==='bare'?'text':'badge');
+   if(value.shape==='badge')assert.equal(value.variant,'outline');
+  }
+  assert.equal(theme.layoutVariant,layoutVariant);
+  assert.deepEqual(listBadgeValues(info,{...theme,colorMode:'custom'},''),listBadgeValues(info,original,''));
+ }
+});
+
+test('brightness defaults, clamps and inherits independently from saturation',()=>{
+ for(const colorBrightness of [undefined,null,NaN,Infinity,'50'])assert.equal(normalizePreferences({colorBrightness}).colorBrightness,100);
+ assert.equal(normalizePreferences({colorBrightness:-1}).colorBrightness,0);
+ assert.equal(normalizePreferences({colorBrightness:300}).colorBrightness,200);
+ assert.equal(normalizePreferences({colorBrightness:123.7}).colorBrightness,124);
+ const base=normalizePreferences({colorBrightness:140,colorSaturation:25});
+ assert.equal(resolveForHost(base,{compositionOverride:JSON.stringify({colorMode:'theme'})}).colorBrightness,140);
+ const local=resolveForHost(base,{compositionOverride:JSON.stringify({colorBrightness:0})});
+ assert.equal(local.colorBrightness,0);assert.equal(local.colorSaturation,25);
+ assert.equal(resolveForHost(base,{compositionOverride:JSON.stringify({colorBrightness:'invalid'})}).colorBrightness,140);
+ assert.equal(resolveForHost(base,{compositionOverride:JSON.stringify({colorBrightness:900})}).colorBrightness,200);
+ assert.equal(base.colorBrightness,140);
+});
+
+test('brightness interpolates opaque colors toward black or white with identity at 100%',()=>{
+ assert.equal(withColorBrightness('#123456',100),'#123456');
+ assert.equal(withColorBrightness('#123456',0),'#000000');
+ assert.equal(withColorBrightness('#123456',200),'#ffffff');
+ assert.equal(withColorBrightness('#204060',50),'#102030');
+ assert.equal(withColorBrightness('#204060',150),'#90a0b0');
+ assert.equal(withColorBrightness('#123456',NaN),'#123456');
+});
+
+test('brightness follows saturation for every palette and custom accent, including monochrome',()=>{
+ for(const palettePreset of PALETTE_PRESETS){
+  const prefs=normalizePreferences({palettePreset,colorSaturation:50,colorBrightness:150,sourceConfig:JSON.stringify({colors:{host:'#ff0000'}})});
+  const palette=palettePreset==='monochrome'?PALETTES.monochrome.source.host:'#ff0000';
+  const values=listBadgeValues(info,prefs,'');
+  assert.equal(values[0].color,withColorBrightness(withColorSaturation(palette,50),150));
+  assert.equal(values[1].color,withColorBrightness(withColorSaturation(PALETTES[palettePreset].method.key,50),150));
+  for(const value of values)assert.match(value.color,/^#[0-9a-f]{6}$/);
+  assert.ok(listBadgeValues(info,{...prefs,colorBrightness:0},'').every(value=>value.color==='#000000'));
+  assert.ok(listBadgeValues(info,{...prefs,colorBrightness:200},'').every(value=>value.color==='#ffffff'));
+ }
 });

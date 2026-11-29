@@ -1,7 +1,7 @@
 {
   "id": "host-auth-badges",
   "name": "Host Auth Badges",
-  "version": "1.3.0",
+  "version": "1.2.0",
   "description": "Compact configurable authentication source and method badges for the host list.",
   "author": {
     "name": "Reydan46",
@@ -136,6 +136,16 @@
           "default": 100,
           "min": 0,
           "max": 100,
+          "hidden": true
+        },
+        {
+          "key": "colorBrightness",
+          "type": "number",
+          "labelKey": "settings.colorBrightness.label",
+          "descriptionKey": "settings.colorBrightness.description",
+          "default": 100,
+          "min": 0,
+          "max": 200,
           "hidden": true
         }
       ],
