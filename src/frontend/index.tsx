@@ -91,8 +91,14 @@ export function activate(app: TermixApp): void {
     const effective = resolveForHost(userPrefs, savedAppearance.resolve(snapshot,hostSettings));
     const creds = useSyncExternalStore(credentials.subscribe, credentials.get, credentials.get);
     const visibleCredentials = effective.enabled && creds.userId === currentUserId ? creds.byId : EMPTY_CREDENTIALS;
-    if (!effective.enabled) return null;
-    const info = classifyHost(host, visibleCredentials, providersLoaded ? registeredProviders : undefined);
+    const info = effective.enabled ? classifyHost(host, visibleCredentials, providersLoaded ? registeredProviders : undefined) : null;
+    const missingCredentialId = info?.missingCredentialId;
+    useEffect(() => {
+      if (missingCredentialId && creds.loaded && !creds.error && creds.userId === currentUserId) {
+        credentials.refreshIfMissing(missingCredentialId);
+      }
+    }, [missingCredentialId, creds.loaded, creds.error, creds.userId, currentUserId]);
+    if (!info) return null;
     const method = info.method === "custom" && info.customType ? info.customType : t(`method.full.${info.method}`);
     const tooltip = [
       `${t("tooltip.source")}: ${t(`source.${info.source}`)}`,

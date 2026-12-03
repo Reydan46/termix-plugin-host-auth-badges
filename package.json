@@ -1,7 +1,7 @@
 {
   "name": "termix-plugin-host-auth-badges",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Termix plugin that shows compact authentication source and method badges in the host list.",
   "keywords": [
     "termix",

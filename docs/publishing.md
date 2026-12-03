@@ -45,7 +45,7 @@ After a successful release, fork `https://github.com/Termix-SSH/Termix-Registry`
 
 ```json
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "sha256": "<SHA-256 from the release run>"
 }
 ```

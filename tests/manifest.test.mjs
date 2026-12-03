@@ -6,8 +6,9 @@ const manifest=load('manifest.json'),pkg=load('package.json'),en=load('locales/e
 const lookup=(o,key)=>key.split('.').reduce((value,name)=>value?.[name],o);
 const userKeys=['designer','enabled','position','textSize','iconSize','sourceConfig','methodConfig','layoutVariant','palettePreset','colorMode','colorSaturation','colorBrightness'];
 test('version and minimal permissions/capabilities agree',()=>{
- assert.equal(manifest.version,'1.2.0');assert.equal(manifest.version,pkg.version);
- assert.deepEqual(manifest.capabilities,['ui:surface','network:serve','hosts:read']);assert.deepEqual(manifest.env,[]);
+ assert.equal(manifest.version,'1.2.1');assert.equal(manifest.version,pkg.version);
+ assert.deepEqual(manifest.capabilities,['ui:surface','network:serve','hosts:read','credentials:use']);assert.deepEqual(manifest.env,[]);
+ assert.ok(!manifest.capabilities.includes('credentials:read'));
 });
 test('manifest declares exactly the user settings the UI uses',()=>{
  assert.deepEqual(manifest.contributes.settings.user.map(x=>x.key),userKeys);

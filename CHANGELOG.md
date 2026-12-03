@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.1
+
+### Fixed
+
+- Declare the `credentials:use` capability so Termix 26.12.0+ exposes saved credential types to the plugin frame, restoring `METHOD` badges instead of `?` for credential-backed hosts.
+- Classify Quick Connect sessions backed by a saved `credentialId` and refresh credential metadata once when a host references a newly created credential ID.
+
+### Changed
+
+- Skip redundant credential store updates when fetched credential types are unchanged, cache parsed host overrides per base preference object, and short-circuit inheritance snapshot lookups when empty to reduce host-list re-renders.
+
 ## 1.2.0
 
 ### Changed

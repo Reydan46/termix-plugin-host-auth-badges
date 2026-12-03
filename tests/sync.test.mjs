@@ -103,3 +103,41 @@ test('frontend metadata subscriptions bind to user identity before showing crede
  assert.match(index,/creds\.userId === currentUserId \? creds\.byId : EMPTY_CREDENTIALS/);
  assert.match(index,/\[loaded, key, userId\]/);
 });
+
+test('unchanged credential refresh skips notifications while changed authType notifies',async()=>{
+ let items=[{id:1,name:'k1',authType:'key'}];
+ const store=createCredentialStore(async()=>items);
+ store.reset('alice');
+ await store.refresh();
+ const initial=store.get();
+ let notifications=0;
+ store.subscribe(()=>{notifications++;});
+ await store.refresh();
+ assert.equal(notifications,0);
+ assert.strictEqual(store.get(),initial);
+ items=[{id:1,name:'k1',authType:'password'}];
+ await store.refresh();
+ assert.equal(notifications,1);
+ assert.equal(store.get().byId.get('1').authType,'password');
+});
+
+test('refreshIfMissing fetches once for unseen credential id without looping when absent',async()=>{
+ let fetches=0;
+ let items=[{id:1,name:'k1',authType:'key'}];
+ const store=createCredentialStore(async()=>{fetches++;return items;});
+ store.reset('alice');
+ await store.refresh();
+ assert.equal(fetches,1);
+ store.refreshIfMissing('2');
+ store.refreshIfMissing('2');
+ await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(fetches,2);
+ store.refreshIfMissing('2');
+ await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(fetches,2);
+ items=[{id:1,name:'k1',authType:'key'},{id:3,name:'k3',authType:'both'}];
+ store.refreshIfMissing('3');
+ await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(fetches,3);
+ assert.equal(store.get().byId.get('3').authType,'both');
+});

@@ -13,7 +13,7 @@ export function createSavedAppearanceStore(){
   const publish=()=>{for(const listener of listeners)listener();};
   return {
     subscribe(listener:()=>void){listeners.add(listener);return()=>{listeners.delete(listener);};},
-    get:(userId:string,hostId:string)=>saved.get(key(userId,hostId)),
+    get:(userId:string,hostId:string)=>saved.size?saved.get(key(userId,hostId)):undefined,
     entries:(userId:string,hostId?:string)=>[...saved.values()].filter(snapshot=>snapshot.userId===userId&&(hostId===undefined||snapshot.hostId===hostId)),
     set(userId:string,hostId:string,before:Record<string,unknown>|undefined,after:Record<string,unknown>,expected?:SavedAppearance){
       const id=key(userId,hostId);
@@ -28,8 +28,9 @@ export function createSavedAppearanceStore(){
       return snapshot&&appearanceKey(current)===snapshot.baseline?snapshot.values:current;
     },
     reconcile(userId:string,hostId:string,current:Record<string,unknown>|undefined,snapshot:SavedAppearance|undefined){
+      if(!snapshot||!saved.size)return;
       const id=key(userId,hostId);
-      if(snapshot&&saved.get(id)===snapshot&&appearanceKey(current)!==snapshot.baseline){saved.delete(id);publish();}
+      if(saved.get(id)===snapshot&&appearanceKey(current)!==snapshot.baseline){saved.delete(id);publish();}
     },
     clear(hostId?:string){
       if(!saved.size)return;

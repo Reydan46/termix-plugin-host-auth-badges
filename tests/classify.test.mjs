@@ -145,3 +145,15 @@ test('key passphrase and forwarding options never manufacture another SSH auth k
  const result=classifyHost(h({authType:'key',sshOptions:{agentForwarding:true}}),credentialMap);
  assert.equal(result.method,'key');
 });
+
+test('quick connect credentialId resolves saved credential and reports missingCredentialId when absent',()=>{
+ const known=classifyHost(h({connectionType:'rdp',quickConnectLogin:{protocol:'rdp',credentialId:2}}),credentialMap);
+ assert.equal(known.source,'credential');
+ assert.equal(known.method,'password');
+ assert.equal(known.uncertain,false);
+ assert.equal(known.reason,'quick-connect-credential');
+ const missing=classifyHost(h({connectionType:'rdp',quickConnectLogin:{protocol:'rdp',credentialId:99}}),credentialMap);
+ assert.equal(missing.source,'credential');
+ assert.equal(missing.method,'unknown');
+ assert.equal(missing.missingCredentialId,'99');
+});

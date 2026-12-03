@@ -13,7 +13,7 @@ Shows two short, configurable badges beside each host in the [Termix](https://gi
 - **SOURCE**: where the login comes from. `CRED` (saved credential), `HOST` (set on the host), `EXT` (auth plugin), `?` (unknown).
 - **METHOD**: how it logs in. `PASS`, `KEY`, `BOTH`, `AGENT`, `NONE`, `OTHER`, `?`.
 
-The badges only summarize what Termix reports. They never test a login or read secrets. Capabilities: `ui:surface` for the interface, `network:serve` for the inheritance action and `hosts:read` to check host edit access. The action uses Termix's native settings API.
+The badges only summarize what Termix reports. They never test a login or read secrets. Capabilities: `ui:surface` for the interface, `network:serve` for the inheritance action, `hosts:read` to check host edit access and `credentials:use` so Termix exposes saved credential types (without secrets) for credential-backed badges. The action uses Termix's native settings API.
 
 ## Features
 

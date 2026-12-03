@@ -22,6 +22,7 @@ export interface AuthInfo {
   /** Confidence refers to metadata, NOT whether login will succeed. */
   uncertain: boolean;
   reason: string;
+  missingCredentialId?: string;
 }
 export type CredentialIndex = ReadonlyMap<string, Readonly<Pick<PluginCredentialSummary, "authType">>>;
 
@@ -68,7 +69,10 @@ function fromCredential(
   if (!trusted) return { source: "credential", method: "unknown", uncertain: true, reason: FOREIGN };
   const credential = credentials.get(String(id));
   if (!credential) {
-    return { source: "credential", method: "unknown", uncertain: true, reason: "credential-metadata-unavailable" };
+    return {
+      source: "credential", method: "unknown", uncertain: true,
+      reason: "credential-metadata-unavailable", missingCredentialId: String(id),
+    };
   }
   const method = methodFromAuthType(credential.authType);
   return {
@@ -145,7 +149,7 @@ export function classifyHost(
   // A shared host without SSH override metadata: the owner's login may not be
   // what the recipient connects with, so never present it as certain.
   const noOverride = host.isShared && !host.authOverrides?.ssh && info.reason !== "non-ssh-host"
-    && !info.reason.startsWith("protocol-") && info.reason !== "shared-recipient-credential" && info.reason !== "quick-connect";
+    && !info.reason.startsWith("protocol-") && info.reason !== "shared-recipient-credential" && !info.reason.startsWith("quick-connect");
   return noOverride && !info.uncertain ? { ...info, uncertain: true } : info;
 }
 
@@ -154,9 +158,12 @@ function classifyHostInner(
   credentials: CredentialIndex,
   providers?: readonly SshAuthTypeInfo[],
 ): AuthInfo {
-  // Quick Connect hosts are never saved and carry their login in plain text.
+  // Quick Connect hosts are never saved and carry their login in plain text or a credential reference.
   if (host.quickConnectLogin?.password) {
     return { source: "host", method: "password", uncertain: false, reason: "quick-connect" };
+  }
+  if (host.quickConnectLogin?.credentialId !== null && host.quickConnectLogin?.credentialId !== undefined) {
+    return fromCredential(host.quickConnectLogin.credentialId, credentials, "quick-connect-credential", !isForeignServer(host));
   }
   // SSH is off (non-SSH main protocol or enableSsh=false): the login lives in
   // protocolAuth of the plugin protocols (RDP, VNC, ...), not in host.authType.

@@ -85,3 +85,13 @@ test('compact sizing is calculated once per badge; parts share one result',()=>{
  assert.doesNotMatch(view,/compactBadgePixels\([^)]*,[^)]*,[^)]*\)/);
  assert.match(view,/pixels=\{pixels\}/);
 });
+
+test('identical host overrides reuse cached resolved preferences for the same base',()=>{
+ const prefs=normalizePreferences({});
+ const settings={compositionOverride:JSON.stringify({layoutVariant:'flow'}),sourceOverride:JSON.stringify({showIcon:true})};
+ const first=resolveForHost(prefs,settings);
+ const second=resolveForHost(prefs,{...settings});
+ assert.strictEqual(first,second);
+ const updatedBase=normalizePreferences({palettePreset:'nord'});
+ assert.notStrictEqual(resolveForHost(updatedBase,settings),first);
+});
